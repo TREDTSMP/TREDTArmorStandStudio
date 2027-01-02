@@ -1,0 +1,2171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StandCraft Studios</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: #0b0f14; color: #e5e7eb;
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { visibility: hidden; }            /* shown once libraries have loaded */
+  body.ready { visibility: visible; }
+  #viewport canvas { display: block; outline: none; touch-action: none; }
+  input[type=range] { accent-color: #34d399; }
+  .cmd .k { color: #7dd3fc; } .cmd .n { color: #fbbf24; } .cmd .s { color: #94a3b8; }
+  ::-webkit-scrollbar { width: 10px; } ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 8px; }
+  /* loading screen: CSS 3D + Minecraft textures, runs before three.js has loaded */
+  #loader { position: fixed; inset: 0; z-index: 9999; visibility: visible; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow: hidden; image-rendering: pixelated; transition: opacity .7s; }
+  #loader * { image-rendering: pixelated; }
+  #loader.out { opacity: 0; pointer-events: none; }
+  #lBg { position: absolute; inset: 0; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABeUlEQVR4XnWSvUoDURCFZ5e1jDE2iYgQY2ejxE4IWIpgmc7CB8gL+AC+grXvkEYLQUjtYho7oyCiAf8FC0FWvtFzuVnIwLL3zp05M+fMJKeHe8X1w4thd+M3/2+tt6zsu318tWajFt7PL0cel3LABsMb/2Mkvy92go/AztryBDiAxycXltCBQHDub284uozk+E4MpriUap/1tgfSIncFicpSfc6T+BNDsiimPFTGuTtIgIraLdO7slagKMoZwlERdEAklLqIxXsenlmlUXOxiaPghAbYbHvXPvJ+EAyT4jpTDBD+mdoEzSdwP7DqfwBvBNGFOGvc0iXVgWCCtAsYidylSfyGBtxdA0DiPdBZesSJ6lTd+RQwiaJxMiq1j49PVOgUrQBOjno7hSqIzsrCfKjA6Fbtb7E0MSjpnBx0NwuQ5SyDTDNRcQpKxkZP345OmwKjgChg2lBifApqh4eZn6+gPmLi096XNxTL1KL2W1URqZn3p85fRX8BMv8zRH2Da6oAAAAASUVORK5CYII=) 0 0 / 64px; }
+  #lBg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.45), rgba(0,0,0,.85)); }
+  #loader canvas { position: relative; max-width: 92vw; }
+  .l-scene { position: relative; width: 340px; height: 330px; perspective: 1000px; }
+  .l-tilt, .l-spin, .l-part, .l-box, .l-orbit { position: absolute; transform-style: preserve-3d; }
+  .l-tilt { left: 50%; top: 70%; transform: rotateX(-24deg); }
+  .l-spin { animation: lspin 14s linear infinite; }
+  .l-part { transform: translate3d(var(--x), var(--y), var(--z)); animation: lbuild 6s cubic-bezier(.3,1.3,.5,1) infinite both; }
+  .l-part i { position: absolute; backface-visibility: hidden; background-repeat: no-repeat; }
+  .l-orbit { animation: lspin 7s linear infinite reverse; }
+  .l-item { transform-style: preserve-3d; position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; }
+  .l-item img { width: 32px; animation: lspin 14s linear infinite; }
+  .l-dot { position: absolute; bottom: 0; width: 10px; height: 10px; opacity: 0; animation: lrise 3.5s linear infinite; }
+  .l-bar { position: relative; width: 364px; max-width: 90vw; height: 10px; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALYAAAAFCAYAAADorhbfAAAAtklEQVR4Xu2WPQvCMBCG30BLL2DFSZ3VVRD8/z9BEFzVWeMiVkxLBOXiV6EIScdyz5Asd4Q8vBynAEAPeg++BaEL2PNVKQ71fLlAaS2cuzf+laYJSGvstztMZlOpexPrxRyOvnM4HonDlg5DM7hZrZHwG8WlgLU3VGXVCHZG2TfwUvcj1gsR+WZx2N5hjD8f7Lyf+wnk9P+JfTJG6mp8Jnaol/rEFtcvYh2GumYUH7JjC12Cd+wnPSfW9zhcV/EAAAAASUVORK5CYII=) 0 0 / 100% 100%; }
+  .l-bar i { position: absolute; left: 0; top: 0; height: 100%; width: 8%; transition: width .45s; background: url(data:image/png;base64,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) 0 0 / 364px 10px; max-width: 100%; }
+  #lDos { position: absolute; inset: 0; background: #000; color: #c0c0c0; font: 15px/1.5 "Cascadia Mono", Consolas, "Courier New", monospace; opacity: 0; visibility: hidden; transition: opacity .8s, visibility .8s; text-align: left; white-space: pre-wrap; overflow: hidden; }
+  #lDos.on { opacity: 1; visibility: visible; }
+  #lDos b { display: block; background: #0000a8; color: #fff; text-align: center; padding: 2px 8px; font-weight: 700; }
+  #lDos pre { margin: 0; padding: 12px; font: inherit; white-space: pre-wrap; }
+  #lDos pre::after { content: "_"; animation: lblink .8s steps(1) infinite; }
+  @keyframes lblink { 50% { opacity: 0; } }
+  @keyframes lspin { to { transform: rotateY(360deg); } }
+  @keyframes lbuild {
+    0% { transform: translate3d(var(--x), calc(var(--y) - 190px), var(--z)) scale3d(0,0,0); }
+    16%, 90% { transform: translate3d(var(--x), var(--y), var(--z)) scale3d(1,1,1); }
+    100% { transform: translate3d(var(--x), var(--y), var(--z)) scale3d(0,0,0); }
+  }
+  @keyframes lrise { 20% { opacity: .9; } 100% { transform: translateY(-240px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #loader * { animation: none !important; } }
+</style>
+<link rel="stylesheet" id="mcTheme" href="src/mc-theme.css">
+<link rel="stylesheet" href="src/themes.css">
+</head>
+<body>
+<div id="loader" role="status" aria-label="Loading StandCraft Studios">
+  <div id="lBg"></div>
+  <canvas id="lTitle" width="420" height="44"></canvas>
+  <div class="l-scene"><div class="l-tilt"><div class="l-spin" id="lStand"></div></div></div>
+  <div class="l-bar"><i id="lBar"></i></div>
+  <canvas id="lMsg" width="420" height="22"></canvas>
+  <div id="lDos"><b>StandCraft Studios 3D Shareware v1.18</b><pre id="lLog"></pre></div>
+</div>
+<script>
+(function () {
+  var IMG = {"grass": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACnklEQVR4Xi2TWW/bRhRGD4f7qt1yErdB4j4YzXv71tf+mvzbIAtadEFt1bItyZK4k0MWd1w+kRjc4beca/368Zdxfb1g+/sTbdUhj+M51EWDH7oEWUDf9nRVxzCMWJbF5CLl7us92SpFWRZsvmzxIo8g8QmzgKZoSBcxXdNz3J6JsoB0leAFLlcfLjk/5cSziHEccfzIo281h80Rx7VRjjIK+qZHzixb0dU9ju+QLmP++fQvdd7geg7rmyXOw587/NjDj1y80EP32lxwesyJpiHlsaLOLVzfxfUdHNchmiiyZcLt53vU6t3cSJm9nlCeKtJlQjQJjVyx8d2HVzRFR1u2xmK2is27WJNvp2+0Gdh8feDiesHjX3uiaYAXudTnhv3dM9PLlLbs2G+e6areDNquQjk2jgSSXaRcvF9QHiqC1Kc61SaPoq6wbUVTtqzfL+ga/RLgNDI5SHYqSALjU6rSeoBhRLcDySI2w9LK4mrK9o+dUTcO0Hea/FCSLiOcZB6Z/pN5bKqUnuuiNYHF84hkFtG1PUM/GHXiX9kWk3VqLnREiihIVzGnhxzGkXgWGmjOj7k5k8v8xCeZhZz1wPQyY393xFIKpWxlIDnenxE1Ao+QJsMi/+rHS/J9STwJ2d0+A9bLnz3bcKKKQ0kQeyaUcRhNI/e/Pb4A1PQ8/X0weUh4Etr8zcRYOu8KBq1Rr2/WFIcK3Q/k+wJLWaZC8doULW3VGlvCiuQjliTUQQ8GPCU0SThd3WH/T6CQOOiR65++N8zLoFQt1rAsk9X6emnO1OxVhu40P/z8FrHz5mZNmL4slWyo7IioEjaEVNe3DWiC+ubbFnV8ONPWHXeftyYUWePyVJu1lkeoW76dk+9K5Gf726OhctQj86sp/wH7m2xefg22vAAAAABJRU5ErkJggg==", "side": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB9UlEQVR4XnVSvUsbcRh+7khtYu6sOXtc2nKSahHsorRbQRBcitDRQehQOnfo4OIf0E3EdujSIv0fdNBBKDg3NIubH/EzaaJJkyMmwuXK89o3HAEfOHh/z/u832csbc5HpmkiDEM0m00QqVQK9Xodtm3DcRy0220EQSAaavmu1WrwfR+mYRhotVrwBjJ4MujCtzz8WT2VJOSLxaJwE24OlmVJcDqdhud56Ha7MLP3HVx+vpBKJ0EZ59dV6SKZTOL621+4rotq2JDKz0ZG0f7eQKVSQafTwdWXEozFmcloZGoOl4UdCcwujaK0ciw2MfDews16gIcfH6O6do5cNoOjUk18tI2vH+ajk3IdvjeM8UcOfmz9wszUU5AjVEywkF3Oi3a3cCgJEhRSRHL/4krI/sAeV9iBnc1IcnKz02Mwtj+9jX7+Pui1PPTiDRr5DXlTQNAft1lMu05osAr2z3bx4L+APorZIbtTaDBhUqBVKNLZdQy+uRMi7uMO+JYd6FIUdOqW+wP7RzE1SJdCAe13r1/22ifHT0dhp9wVi/fOSOg4PKfOv4cxPMftkvViemYmNJYXXkU0lOxPchd0FBkh/uMcVG+kEtvUZCygI+h56ecnV9DWKLoXtiSAHJdJjvvgSHqN+H+T0BYpilflknL5jTvvr0X/AY2MOHDQOM7+AAAAAElFTkSuQmCC", "dirt": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABeUlEQVR4XnWSvUoDURCFZ5e1jDE2iYgQY2ejxE4IWIpgmc7CB8gL+AC+grXvkEYLQUjtYho7oyCiAf8FC0FWvtFzuVnIwLL3zp05M+fMJKeHe8X1w4thd+M3/2+tt6zsu318tWajFt7PL0cel3LABsMb/2Mkvy92go/AztryBDiAxycXltCBQHDub284uozk+E4MpriUap/1tgfSIncFicpSfc6T+BNDsiimPFTGuTtIgIraLdO7slagKMoZwlERdEAklLqIxXsenlmlUXOxiaPghAbYbHvXPvJ+EAyT4jpTDBD+mdoEzSdwP7DqfwBvBNGFOGvc0iXVgWCCtAsYidylSfyGBtxdA0DiPdBZesSJ6lTd+RQwiaJxMiq1j49PVOgUrQBOjno7hSqIzsrCfKjA6Fbtb7E0MSjpnBx0NwuQ5SyDTDNRcQpKxkZP345OmwKjgChg2lBifApqh4eZn6+gPmLi096XNxTL1KL2W1URqZn3p85fRX8BMv8zRH2Da6oAAAAASUVORK5CYII=", "stand": "data:image/png;base64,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", "font": "data:image/png;base64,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", "glint": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAXklEQVR4Xn3PsQkAIQyFYbn9d8kAli6gA9gJERRSWQSEJ1cIiud9XeAvXoxZ1Fqx3ofe+xE8s/LeQ1WNtXaPcs4QEUzMjFIKQgh76JxDSglEdN8RY7xveLXWfp/4NAC/XzwaltyZDQAAAABJRU5ErkJggg=="};
+  var scene = document.querySelector('.l-scene'), world = document.getElementById('lStand'), t0 = Date.now(), top = 8;
+  function el(tag, cls, parent) { var e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; }
+  // a textured cuboid; faces = [top, front, side, back, side2] as CSS backgrounds
+  function cuboid(w, h, d, x, y, z, tilt, delay, faces, shade) {
+    var part = el('div', 'l-part', world), box = el('div', 'l-box', part);
+    part.style.cssText = '--x:' + x + 'px;--y:' + y + 'px;--z:' + z + 'px;animation-delay:' + delay + 'ms';
+    box.style.transform = 'rotateZ(' + tilt + 'deg)';
+    [[w, d, 'rotateX(90deg) translateZ(' + h / 2 + 'px)', 1.08], [w, h, 'translateZ(' + d / 2 + 'px)', .92],
+     [d, h, 'rotateY(-90deg) translateZ(' + w / 2 + 'px)', .68], [w, h, 'rotateY(180deg) translateZ(' + d / 2 + 'px)', .8],
+     [d, h, 'rotateY(90deg) translateZ(' + w / 2 + 'px)', .68]].forEach(function (f, i) {
+      var face = el('i', '', box);
+      face.style.cssText = 'left:' + -f[0] / 2 + 'px;top:' + -f[1] / 2 + 'px;width:' + f[0] + 'px;height:' + f[1] + 'px;transform:' + f[2] + ';filter:brightness(' + f[3] + ')';
+      faces(face.style, i);
+    });
+  }
+  function fill(url) { return function (s) { s.backgroundImage = 'url(' + url + ')'; s.backgroundSize = '100% 100%'; }; }
+  // floating island: 5x5 grass, then a 3x3 dirt layer underneath
+  var B = 34, grass = fill(IMG.grass), side = fill(IMG.side), dirt = fill(IMG.dirt), n = 0;
+  for (var gx = -2; gx <= 2; gx++) for (var gz = -2; gz <= 2; gz++)
+    cuboid(B, B, B, gx * B, B / 2, gz * B, 0, (Math.abs(gx) + Math.abs(gz)) * 130, function (s, i) { (i ? side : grass)(s); });
+  for (gx = -1; gx <= 1; gx++) for (gz = -1; gz <= 1; gz++)
+    cuboid(B, B, B, gx * B, B * 1.5, gz * B, 0, 80, dirt);
+  // armor stand, mapped from the real 64x64 entity texture: [w,h,d, u,v, x, yUp, tilt]
+  var U = 5;
+  [[12,1,12, 0,32, 0,.5,0], [2,11,2, 8,0, -2,6.5,0], [2,11,2, 40,16, 2,6.5,0], [8,2,2, 0,48, 0,13,0],
+   [2,7,2, 16,0, -2,17.5,0], [2,7,2, 48,16, 2,17.5,0], [12,3,3, 0,26, 0,22.5,0],
+   [2,12,2, 24,0, -7,18,9], [2,12,2, 32,16, 7,18,-9], [2,7,2, 0,0, 0,27.5,0]
+  ].forEach(function (p, k) {
+    var w = p[0], h = p[1], d = p[2], u = p[3], v = p[4];
+    var uv = [[u + d, v], [u + d, v + d], [u, v + d], [u + 2 * d + w, v + d], [u + d + w, v + d]];
+    cuboid(w * U, h * U, d * U, p[5] * U, -p[6] * U, 0, p[7], 900 + k * 170, function (s, i) {
+      s.backgroundImage = 'url(' + IMG.stand + ')';
+      s.backgroundSize = 64 * U + 'px ' + 64 * U + 'px';
+      s.backgroundPosition = -uv[i][0] * U + 'px ' + -uv[i][1] * U + 'px';
+    });
+  });
+  // orbiting items + glowing particles
+  var orbit = el('div', 'l-orbit', world);
+  var TRIMS = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAACD+PhLycnjgmzWe1vCa0wgmriyYkenWkCQSTGDPidhJhSfLZ9AAAAAAXRSTlMAQObYZgAAAGtJREFUeNpNykESwCAIQ1HFpAS8/307Fh3LLo/f6ki1/3GMogsYoPJsDZAElHmgE6DTY64dZAddUmxAp3fJInJBOE0CaZkVfF/KPHcgM0JucQIBZlxBgeQEnmcHbYbWkSsoKap9KQouzVn7BRmnBIHrZEXkAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAANlBMVEUAAACD+PjBwcGrrqpLycmWoKyNk4x5go0gmrhqb3ZiY2ZVV1xAQU47OzswMEQkJjIdHTQaGyRJ4K2aAAAAAXRSTlMAQObYZgAAAINJREFUeNo1jgEKwCAIAFumpuZq///szOiI4A5Ky8HM4nYv1yUwJ/IbmFkE6px+HAM2ou+G9iCLKFXQ7YMRH5YoqiuDMD8o3AbQ2r5nNJRGEH9kSGcCyimuUToLwZy5h1cww961ngc+vyxsWr1kmKAWjFdPAPCxfbyrJO5xRniGywqO/2JmBuJDiSnvAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAAD//ee4///t68vj27CD+PjVxJa/pnFLycmwllYgmriFbzc13brMAAAAAXRSTlMAQObYZgAAAGpJREFUeNpNzFEOBCEMAtBZS6Ho/e+7UZvM8McL4bkh9XwjBvClWQQgv4NMcstqQHBsahF2oooNBsRDPmDBIwMg5x0QygpAdzAnifgBcD9UkQAoN1g5SLD7s2wpswdHliVXze5N9mpoWt3/HOwEeJMOfZwAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAADu9rTe5qSD+PjV2pS4qHZLycmckGwgmriKaE3pag2dAAAAAXRSTlMAQObYZgAAAGNJREFUeNpVykkOxDAMA0GTann5/4cHQuQJwlsXOJ7ZjF63vmRZMus2kmusJgzYkHmq00TMoguErI0z1+nWtqfW6sO0wo5cfUg2EP9DAjNCeQEwEt3jlJD0oaQou19qeOmcp39PPQL2p89c4wAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAABmc6p6gsSvoMuVjdNf39+D+Pg3tMJNX4kxS2sXvzDiAAAAAXRSTlMAQObYZgAAAGJJREFUeNpNykEOxEAIA8ExNgT+/+EVYVjF4tIlzgzA+Q4klxaa8tOSSMtciFAPqGnFS/aHkMhwIBsgeZ8/9yG75d1Z3SZ3idQ+mInuZsi80EJ/bp+CvWQNI0PbS1hYqpr+AUj0AtNS5zcdAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAG1BMVEUAAAA1IyNJMStYRzd6XUxLycmUdmIgmrghFRWY++pSAAAAAXRSTlMAQObYZgAAAF5JREFUeNpdi8ENxDAMw2JRcbz/xIfAxhUtfxSo1disYTzfk9OZJtZApi/ETNhsG6S6rnbbnwEp6jrjRHQAnL1txQTiAP4HgoONnscxwPgKAaiDXkKg9iFqgoeqqvYfNFMCUsKjPRgAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAACD+PhLycmUdmIgmrh6XUwHeZVYRzdJMSs1IyMhFRXVTvSLAAAAAXRSTlMAQObYZgAAAGRJREFUeNpVy0EOwzAMA8HU6oa0/v/ggrBTOLztQLrWQNc5qDdRVYXm06pRAJqbRADJ7rSBD9kJBbJnwIJiIM10QAxG4UDaysf9P7ByotsPKPtK6Ww6cMuBJSHv3tTWAVl39+ofAYoESzWaMEEAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAAAgmrgHeZVTLjUASFlEJCo+HiQBLjkwGBwhERQBGyEZDRDzJm6pAAAAAXRSTlMAQObYZgAAAG1JREFUeNpVjEEOAyEMA0mMvab5/38rNgWpvs1I49EjNXqH8a8IAtQ6LICkqPVTT5LMIO3abCqDQM4rCMRW8/ls9u4Bca3qB4sRpFtYmCkgsnnYAmSfh2FZGdIb7JUlIOcVo+qtng6OusVVVc1f0xID6Qau1VEAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAABg6OhLycmOjH4gmrh2dGpWXFVIREk1MjkiHibvkY/iAAAAAXRSTlMAQObYZgAAAF9JREFUeNpVy1EOwCAIBFEL7KD3v3AjYpru37zAOJMYvW7/k1zuYt7GXXvMJlSDzLU7xWNFF8CC6rmqzYSFNGd/WECE8kCS2iTuQQIB5AV63WOVZB+UbMrujxo+Wuv0C+JbA/lnFTP8AAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAABg6OhLycmUdmIgmrh6XUxYRzdJMSs1IyMhFRUy4iL8AAAAAXRSTlMAQObYZgAAAGBJREFUeNpVi8ENxDAMw5q4ou39Fz4I8SEofySk5yDxDOPxTQpFiPo7ETLUJHSczLanjY10g2Dbq+1or7W2VHYHtkzWDJIXuIOEF4m8DwRgN+VCzsCUU45P6hlcuruP/wDixAP2vKbO7AAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAM1BMVEUAAACD+PhLyckgmrhubm4HeZVYWFhAV2xLTE9BQUE4NzcxMDADQVAkJCQFKjIRGyENEhcpd/iXAAAAAXRSTlMAQObYZgAAAHlJREFUeNpVy1sSQjEMAtD0IYI3Tbr/1TrXto7yxxmwFYD2G6D3PyIhwV/fji4+lJFzQ+9FjfAtAohalfGMA4WFt8w0s+kQSxGZ65EeVQWVunLcgwyh1gCua3wG4YzmjTqQEdGCZ2DT8x5BB2zOTGr3Q5EbTnKMsfob/nQGXueYxlUAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAABLyckgmrgHeZVbWGFOS1Q8OUcxLDYnIhwWDxAR5NgPAAAAAXRSTlMAQObYZgAAAGBJREFUeNpVykESgDAMQlGjQJr7X9ihTe3I7r/hWiN19brxJ4IANXYLoKfRJGm2MsudvB+QIj+IG5o9yi1GwKfhNojwKQ3ulKQI7MNsErnBaXN7ZVGqDxZTdh9qOFS1+gXfsgPum74/mgAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAAC6lbpLycmyhrKse6ykcqMgmriSW5KFT4UHeZV6PHpKtRv2AAAAAXRSTlMAQObYZgAAAF5JREFUeNpVy1EWgCAIBVERRon9L7gjlBZ/756h1QHte6jojxARUfy7S/x8pMwZa09lJPGC0celK/CoTV+yA67Ru5wAlojpDsBkmE33B1KMZ7dIgQxKimpveoNDEbVvjVgDfOwxORwAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAJFBMVEUAAABg6OiVz8eCxbxLycluua5ar6RhpZpVmo8gmrhBgWoycFrF/CNnAAAAAXRSTlMAQObYZgAAAGdJREFUeNpVykEOxDAIQ9GAsUuT+993lDIRrXf/yaNGarxHAB+i+5Z5WnCEk5p/EkkLSJlrd5IMc5ENsvDdcz0ts3CQc9ZB5oCRWZBXBiTrw9MK5oHrhhT3OYyV6kPJpnNoyoKmtap/5XsEKhNhNBAAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAABg6OhLycmOjH4gmrh2dGpWXFVIREk1MjkiHibvkY/iAAAAAXRSTlMAQObYZgAAAGVJREFUeNpVy0sOxDAIBFHzqca+/4VHKEyssKunZj0HWnPT8SWCCLT/rQgAtIfkAiFVne7CDaXghTSld++GErg5sLsbBGlO7RmUXFi+g5I8LbPuh8BT0+u0qDSDlqaavjRw6Zynf9LHA9WWsTWeAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAACD+PhLyckgmrhubm4HeZVYWFhLTE9BQUE4NzckJCRPntwLAAAAAXRSTlMAQObYZgAAAGdJREFUeNpVzEkOAzAIQ9GUwTa5/4ErRJS07P6TxZoDuH4PEfFHJFrqdiYJkHWIbh4kKO1uAWaRSTxA9EqqBhFhDppVzUD69BPcAWWZFvcDSfc0qOoC3IHTa7dIMxhp0ulHBx7tPf0FEmAEU89FoxYAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAACD+PhLycmUdmIgmrh6XUwHeZVYRzdJMSs1IyMhFRXVTvSLAAAAAXRSTlMAQObYZgAAAGVJREFUeNpVylESwzAIA1EbvBVw/wN3SEg61d++0boHWrNp/yfc3VE+rU5AOSRokSKqO8D3duAF38ZGEVndwg1Myu4Gw9oi5xDnCOM9hKSGeEDXzmd65SWhObQ0xfRQzeG3qqq7v/SwBDYvNkaPAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAALVBMVEUAAACD+PhLycmioqKIh4h6j1VzhVIgmrhubW1ieUFSXTlSUlJGUixEREQ2NjbuE4JMAAAAAXRSTlMAQObYZgAAAH1JREFUeNpVj0ESAyEIBNUdcUDk/8+NrJutpG/dNRwoB4DlF+D6T9uvC1xf57aNdPcnAARA6XKXOcbt6KInoNU2AFExTydGrbUBanoC70kbarlw26XlybLIgYuSWznXipKhiypIHs8TVXJy2hvcdpjLvBy8ROQgw0tEPH98AEKiBSbkM/6EAAAAAElFTkSuQmCC"];
+  TRIMS.forEach(function (src, k) {
+    var holder = el('div', 'l-item', orbit), ang = k * 360 / TRIMS.length;
+    holder.style.transform = 'translateY(' + (-85 - (k % 2) * 36) + 'px) rotateY(' + ang + 'deg) translateZ(150px) rotateY(' + -ang + 'deg)';
+    el('img', '', holder).src = src;
+  });
+  for (var j = 0; j < 14; j++) {
+    var dot = el('img', 'l-dot', scene); dot.src = IMG.glint;
+    dot.style.cssText = 'left:' + (20 + (j * 67) % 300) + 'px;animation-delay:' + (j * .27).toFixed(2) + 's';
+  }
+  // text in the Minecraft bitmap font (16x16 grid of 8px glyphs)
+  var font = new Image(), message = 'Crafting armor stand...';
+  function write(id, text, scale, colour) {
+    var cv = document.getElementById(id); if (!cv) return;
+    var tint = document.createElement('canvas'); tint.width = tint.height = 128;
+    var tc = tint.getContext('2d'); tc.drawImage(font, 0, 0);
+    var data = tc.getImageData(0, 0, 128, 128).data;
+    function width(c) {
+      if (c === 32) return 4;
+      for (var x = 7; x >= 0; x--) for (var y = 0; y < 8; y++)
+        if (data[(((c >> 4) * 8 + y) * 128 + (c % 16) * 8 + x) * 4 + 3]) return x + 2;
+      return 4;
+    }
+    var codes = text.split('').map(function (ch) { return ch.charCodeAt(0); });
+    var total = codes.reduce(function (a, c) { return a + width(c); }, 0);
+    var ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false;
+    [['#2a2a2a', scale], [colour, 0]].forEach(function (pass) {
+      tc.globalCompositeOperation = 'source-over'; tc.clearRect(0, 0, 128, 128); tc.drawImage(font, 0, 0);
+      tc.globalCompositeOperation = 'source-in'; tc.fillStyle = pass[0]; tc.fillRect(0, 0, 128, 128);
+      var x = Math.round((cv.width - total * scale) / 2);
+      codes.forEach(function (c) {
+        ctx.drawImage(tint, (c % 16) * 8, (c >> 4) * 8, 8, 8, x + pass[1], 2 + pass[1], 8 * scale, 8 * scale);
+        x += width(c) * scale;
+      });
+    });
+  }
+  var ready = false;
+  font.onload = function () { ready = true; write('lTitle', 'STANDCRAFT STUDIOS', 3, '#ffffff'); write('lMsg', message, 2, '#ffff55'); };
+  font.src = IMG.font;
+  function say(t) { message = t; if (ready) write('lMsg', t, 2, '#ffff55'); }
+  function hide() {
+    var e = document.getElementById('loader');
+    if (!e) return;
+    e.classList.add('out'); setTimeout(function () { e.remove(); }, 800);
+  }
+  // shareware-style boot screen: fade to black, type the log, then fade into the editor (click or key skips)
+  function dos() {
+    var box = document.getElementById('lDos'), log = document.getElementById('lLog');
+    if (!box) return;
+    var lines = ['C:\\>STANDCRAFT.EXE', '', 'TREDT StandCraft Studios  (shareware)', '',
+      'MEM_Init: allocating blocks . . . . . . . OK', 'TEX_Init: loading textures . . . . . . . OK',
+      'TRIM_Init: 18 armor trims found . . . . . . OK', 'R_Init: starting 3D renderer [..........]',
+      'POSE_Init: waking up armor stand . . . . OK', 'SND_Init: no sound card. That is fine.', '', 'Loading Armor Stand 3D...'];
+    var i = 0, timer, ended = false;
+    function end() {
+      if (ended) return; ended = true; clearInterval(timer);
+      removeEventListener('keydown', end); hide();
+    }
+    box.classList.add('on'); box.onclick = end; addEventListener('keydown', end);
+    setTimeout(function () {
+      timer = setInterval(function () {
+        if (ended) return clearInterval(timer);
+        if (i < lines.length) log.textContent += lines[i++] + '\n';
+        else { clearInterval(timer); setTimeout(end, 900); }
+      }, 230);
+    }, 800);
+  }
+  window.__loader = {
+    step: function (pct) {
+      top = Math.max(top, pct); var b = document.getElementById('lBar'); if (b) b.style.width = top + '%';
+      say(top >= 100 ? 'Done!' : top >= 90 ? 'Placing armor stand...' : top >= 45 ? 'Generating terrain...' : 'Crafting armor stand...');
+    },
+    done: function () { this.step(100); setTimeout(dos, Math.max(500, 3500 - (Date.now() - t0))); },
+    fail: hide
+  };
+})();
+</script>
+<div class="h-full flex flex-col lg:flex-row">
+
+  <!-- 3D viewport -->
+  <main class="relative flex-1 min-h-[340px]">
+    <div id="viewport" class="absolute inset-0"></div>
+    <div class="absolute top-3 left-3 pointer-events-none select-none">
+      <div class="text-sm font-semibold tracking-wide text-slate-100">StandCraft Studios</div>
+      <div id="selBadge" class="mt-1 inline-block rounded-md bg-slate-900/80 px-2 py-1 text-xs text-amber-300 border border-amber-400/30"></div>
+    </div>
+    <div class="absolute top-3 right-3 flex gap-2">
+      <button id="shareBtn" title="Copy a link that restores this whole scene" class="rounded-md border border-emerald-500/50 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-slate-800">&#128279; Copy shareable link</button>
+      <button id="resetView" class="rounded-md border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800">Reset view</button>
+    </div>
+    <div class="absolute bottom-3 left-3 right-3 text-[11px] leading-relaxed text-slate-400 pointer-events-none select-none">
+      Drag a body part to rotate it &middot; <b>Shift</b>+drag = roll &middot; drag the background or use right-drag to orbit &middot; scroll to zoom
+    </div>
+    <div id="loadErr" class="hidden absolute inset-0 place-items-center p-8 text-center text-slate-300"></div>
+  </main>
+
+  <!-- Control panel -->
+  <aside class="w-full lg:w-[420px] lg:h-full overflow-y-auto border-t lg:border-t-0 lg:border-l border-slate-800 bg-slate-950/70 p-4 space-y-4">
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div class="flex items-baseline justify-between pb-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Scene &middot; stands</h2>
+        <span id="standCount" class="text-[11px] text-slate-500"></span>
+      </div>
+      <div id="standList" class="space-y-1"></div>
+      <button id="addStand" class="mt-2 w-full rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">+ Add stand</button>
+      <div class="mt-3 border-t border-slate-800 pt-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-500">Selected stand</div>
+        <input id="standName" type="text" maxlength="60" placeholder="Name (used as the # Part comment)" class="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm">
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <label class="text-[11px] text-rose-400">dx <input id="offX" type="number" step="0.5" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm text-slate-100"></label>
+          <label class="text-[11px] text-emerald-400">dy <input id="offY" type="number" step="0.5" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm text-slate-100"></label>
+          <label class="text-[11px] text-sky-400">dz <input id="offZ" type="number" step="0.5" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm text-slate-100"></label>
+        </div>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-slate-500">Offset in blocks from the scene origin (east +X, up +Y, south +Z). Exported as <code>~dx ~dy ~dz</code>. Click a stand in the 3D view to edit it.</p>
+        <div class="mt-3 text-[11px] uppercase tracking-wider text-slate-500">Custom name &amp; tags</div>
+        <input id="customName" type="text" maxlength="64" placeholder="Custom name (shown in game)" aria-label="Custom name" class="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm">
+        <div class="mt-2 grid grid-cols-2 items-center gap-2">
+          <label class="text-[11px] text-slate-400">Name color <select id="nameColor" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"></select></label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"><input id="nameVisible" type="checkbox" class="accent-emerald-500"> Name always visible</label>
+        </div>
+        <input id="standTags" type="text" spellcheck="false" maxlength="300" placeholder="Tags, comma-separated" aria-label="Tags" aria-describedby="tagMsg" class="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm">
+        <p id="tagMsg" class="mt-1 hidden text-[11px] leading-relaxed text-amber-300" role="status"></p>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-3">
+      <h2 class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Attributes</h2>
+      <div id="options" class="space-y-0.5"></div>
+      <div class="mt-2 flex items-center gap-3 px-3 py-2">
+        <span class="w-24 text-sm font-medium text-slate-100">Facing<br><code class="text-[11px] font-normal text-slate-400">Rotation:[yaw]</code></span>
+        <input id="facing" type="range" min="-180" max="180" step="1" class="flex-1">
+        <input id="facingNum" type="number" min="-180" max="180" step="1" class="w-20 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm">
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4" aria-labelledby="slotHeading">
+      <h2 id="slotHeading" class="pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Slot locks &middot; DisabledSlots</h2>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="slotAll" type="button" class="rounded-md border border-slate-700 px-2 py-1.5 text-xs hover:bg-slate-800">Lock All</button>
+        <button id="slotArmor" type="button" class="rounded-md border border-slate-700 px-2 py-1.5 text-xs hover:bg-slate-800">Lock Armor Only</button>
+        <button id="slotClear" type="button" class="rounded-md border border-slate-700 px-2 py-1.5 text-xs hover:bg-slate-800">Clear All</button>
+      </div>
+      <div id="slotMatrix" class="mt-3"></div>
+      <div class="mt-2 flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2">
+        <code id="slotOut" class="min-w-0 truncate text-[13px]" role="status" aria-live="polite"></code>
+        <label class="flex shrink-0 items-center gap-2 text-[11px] text-slate-400">Value
+          <input id="slotInt" type="number" min="0" max="4144959" step="1" class="w-24 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-right text-sm text-slate-100"></label>
+      </div>
+      <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Remove = <code>1&lt;&lt;slot</code>, Replace = <code>1&lt;&lt;(slot+8)</code>, Place = <code>1&lt;&lt;(slot+16)</code>. Click a row or column name to lock the whole line.</p>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <h2 class="pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Equipment</h2>
+      <div id="equipBtns" class="grid grid-cols-2 gap-2"></div>
+      <div id="equipActions" class="mt-2 grid grid-cols-2 gap-2"></div>
+      <div id="equipPanels"></div>
+      <div id="equipSummary" class="mt-2 text-[11px] leading-relaxed text-slate-400"></div>
+      <div class="mt-3 border-t border-slate-800 pt-3">
+        <div class="text-[11px] uppercase tracking-wider text-slate-500">Player head</div>
+        <input id="skullInput" type="text" spellcheck="false" placeholder="Username, skin URL or base64 texture" class="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm">
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <button id="skullApply" class="rounded-md border border-slate-700 px-2 py-1.5 text-sm hover:bg-slate-800">Apply</button>
+          <button id="skullUpload" class="rounded-md border border-slate-700 px-2 py-1.5 text-sm hover:bg-slate-800">Upload skin</button>
+          <button id="skullClear" class="rounded-md border border-slate-700 px-2 py-1.5 text-sm text-slate-400 hover:bg-slate-800">Remove</button>
+        </div>
+        <input id="skullFile" type="file" accept="image/png" class="hidden">
+        <div id="skullStatus" class="mt-1.5 text-[11px] leading-relaxed text-slate-500"></div>
+      </div>
+      <div id="texStatus" class="mt-1 hidden text-[11px] leading-relaxed text-amber-300/80"></div>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <h2 class="pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Body part</h2>
+      <div id="partBtns" class="grid grid-cols-3 gap-2"></div>
+      <div id="rot" class="mt-4 space-y-3"></div>
+      <div class="mt-4 flex gap-2">
+        <button id="resetPart" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Reset this part</button>
+        <button id="resetAll" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Reset all poses</button>
+      </div>
+      <div class="mt-2 flex gap-2">
+        <button id="mirrorLR" title="Copy the left arm and leg to the right side (X kept, Y and Z negated)" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Mirror L &rarr; R</button>
+        <button id="mirrorRL" title="Copy the right arm and leg to the left side (X kept, Y and Z negated)" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Mirror R &rarr; L</button>
+      </div>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div class="flex items-baseline justify-between pb-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Minecraft Client &middot; /summon command</h2>
+        <span id="cmdBadge"></span><span id="cmdLive" class="sr-only" role="status" aria-live="polite"></span>
+      </div>
+      <label class="mb-2 flex items-center gap-2 text-[11px] text-slate-400">Minecraft version
+        <select id="mcVerTop" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100">
+          <option value="1.21.5+">1.21.5 +</option><option value="1.20.5-1.21.4">1.20.5 &ndash; 1.21.4</option><option value="1.13-1.20.4">1.13 &ndash; 1.20.4</option>
+        </select></label>
+      <p class="mb-2 text-[11px] text-slate-500">Applies to all command outputs.</p>
+      <pre id="cmd" class="cmd select-all whitespace-pre-wrap break-all rounded-lg border border-slate-800 bg-slate-950 p-3 text-[13px] leading-relaxed font-mono"></pre>
+      <p id="cmdWarn" class="mt-2 hidden text-[11px] text-amber-300"><span id="cmdWarnText"></span> <button id="goFn" type="button" class="hidden underline underline-offset-2">Go to the .mcfunction export</button></p>
+      <label class="mt-3 flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        <input id="fullPose" type="checkbox" class="accent-emerald-500"> Include every pose value (not only the ones you changed)
+      </label>
+      <button id="copyBtn" class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 active:scale-[.99]">
+        <span class="ci">&#128203;</span><span class="ct">Copy Minecraft Client command</span>
+      </button>
+    </section>
+
+    <section id="fnSection" class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div class="flex items-baseline justify-between pb-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Function file &middot; all stands</h2>
+        <span id="fnName" class="text-[11px] text-slate-500"></span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="text-[11px] text-slate-400">Group tag
+          <input id="groupTag" type="text" value="statue_group" maxlength="40" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"></label>
+        <label class="text-[11px] text-slate-400">Minecraft version
+          <select id="mcVer" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100">
+            <option value="1.21.5+">1.21.5 +</option><option value="1.20.5-1.21.4">1.20.5 &ndash; 1.21.4</option><option value="1.13-1.20.4">1.13 &ndash; 1.20.4</option>
+          </select></label>
+      </div>
+      <label class="mt-2 flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        <input id="incEquip" type="checkbox" class="accent-emerald-500"> Include armor &amp; held items
+      </label>
+      <pre id="fnPreview" class="cmd mt-3 max-h-52 overflow-auto whitespace-pre rounded-lg border border-slate-800 bg-slate-950 p-3 text-[12px] leading-relaxed font-mono text-slate-300"></pre>
+      <div class="mt-3 flex gap-2">
+        <button id="downloadFn" class="flex-1 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">Download .mcfunction</button>
+        <button id="copyFn" class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm hover:bg-slate-800">Copy</button>
+      </div>
+      <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Every stand gets <code>Tags:["group","group_N"]</code>, so <code>/kill @e[tag=group]</code> removes the whole build. Run the function where the statue should stand.</p>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div class="flex items-baseline justify-between pb-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Animation &middot; keyframes</h2>
+        <span id="kfOwner" class="max-w-[50%] truncate text-[11px] text-slate-500"></span>
+      </div>
+      <div id="kfList" class="space-y-1"></div>
+      <div class="mt-2 flex gap-2">
+        <input id="kfTick" type="number" min="0" step="1" value="0" title="Tick (20 ticks = 1 second)" class="w-20 rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-right text-sm text-slate-100">
+        <button id="kfAdd" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">+ Add keyframe at this tick</button>
+      </div>
+      <div class="mt-3 border-t border-slate-800 pt-3">
+        <div class="flex items-center gap-2">
+          <button id="animPlay" class="rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">&#9654; Play</button>
+          <button id="animStop" class="rounded-md border border-slate-700 px-3 py-1.5 text-sm hover:bg-slate-800">&#9632; Stop</button>
+          <label class="ml-auto flex items-center gap-1.5 text-xs text-slate-300"><input id="animLoop" type="checkbox" class="accent-emerald-500" checked> Loop</label>
+        </div>
+        <input id="animScrub" type="range" min="0" max="1" step="1" value="0" class="mt-2 w-full">
+        <div id="animLabel" class="text-[11px] text-slate-500"></div>
+        <div id="animNote" class="mt-1 hidden text-[11px] text-amber-300/80">Preview mode: poses are temporary. Press Stop to get your own pose back before editing.</div>
+      </div>
+      <div class="mt-3 grid grid-cols-3 gap-2">
+        <label class="text-[11px] text-slate-400">Namespace <input id="animNs" type="text" value="statue" maxlength="30" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"></label>
+        <label class="text-[11px] text-slate-400">Name <input id="animName" type="text" value="anim" maxlength="30" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-slate-100"></label>
+        <label class="text-[11px] text-slate-400" title="Add an interpolated frame every N ticks (0 = keyframes only)">Smooth every <input id="animStep" type="number" min="0" step="1" value="0" class="mt-0.5 w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm text-slate-100"></label>
+      </div>
+      <div class="mt-3 flex gap-2">
+        <button id="animDownload" class="flex-1 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">Export animation</button>
+        <button id="animCopy" class="rounded-lg border border-slate-700 px-4 py-2.5 text-sm hover:bg-slate-800">Copy</button>
+      </div>
+      <p class="mt-2 text-[11px] leading-relaxed text-slate-500">Exports <code>/data merge entity</code> commands grouped per tick (<code>start</code>, <code>t20</code>, ... plus <code>stop</code>). Stands are found by their group tags, so summon them with the .mcfunction export first.</p>
+    </section>
+
+    <section class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <h2 class="pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Presets</h2>
+      <div class="pb-2 text-[11px] uppercase tracking-wider text-slate-500">Built-in poses</div>
+      <div id="builtins" class="flex flex-wrap gap-2"></div>
+      <div class="mt-4 text-[11px] uppercase tracking-wider text-slate-500">My presets</div>
+      <div id="myPresets" class="mt-2 space-y-1"></div>
+      <div class="mt-3 flex gap-2">
+        <input id="presetName" type="text" maxlength="60" placeholder="Preset name" class="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm placeholder:text-slate-600">
+        <button id="savePreset" class="rounded-md bg-slate-700 px-3 py-1.5 text-sm hover:bg-slate-600">Save</button>
+      </div>
+      <div class="mt-2 flex gap-2">
+        <button id="exportBtn" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Export to file&hellip;</button>
+        <button id="importBtn" class="flex-1 rounded-md border border-slate-700 px-3 py-1.5 text-xs hover:bg-slate-800">Import from file&hellip;</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-900 opacity-0 shadow-lg transition-opacity"></div>
+
+<script src="vendor/armorStandCommand.js"></script>
+<script src="vendor/qolTools.js"></script>
+<script src="src/poseTools.js"></script>
+<script src="textures-data.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ---------------------------------------------------------------------------
+ * Library loading: local vendor/ copy first (offline exe), CDN as fallback.
+ * ------------------------------------------------------------------------- */
+function loadScript(urls) {
+  return new Promise(function (resolve, reject) {
+    var i = 0;
+    (function next() {
+      if (i >= urls.length) return reject(new Error('Could not load ' + urls[urls.length - 1]));
+      var s = document.createElement('script');
+      s.src = urls[i++];
+      s.onload = resolve;
+      s.onerror = function () { s.remove(); next(); };
+      document.head.appendChild(s);
+    })();
+  });
+}
+var THREE_URLS = ['vendor/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+var ORBIT_URLS = ['vendor/OrbitControls.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'];
+var TAILWIND_URLS = ['vendor/tailwind.js', 'https://cdn.tailwindcss.com/3.4.1'];
+
+Promise.all([
+  loadScript(THREE_URLS).then(function () { window.__loader.step(45); return loadScript(ORBIT_URLS); }).then(function () { return loadScript(['src/viewportTools.js']); }).then(function () { return loadScript(['src/biome-textures.js']); }).then(function () { return loadScript(['src/biomes.js']); }),
+  loadScript(TAILWIND_URLS).catch(function () { return null; })   // UI still works unstyled
+]).then(function () { window.__loader.step(90); return start(); }).catch(function (err) {
+  window.__loader.fail();
+  document.body.classList.add('ready');
+  var box = document.getElementById('loadErr');
+  box.classList.remove('hidden'); box.classList.add('grid');
+  box.textContent = 'The 3D engine could not be loaded (' + err.message + '). Check your internet connection and restart.';
+});
+
+function start() {
+const $ = function (s) { return document.querySelector(s); };
+const DEG = Math.PI / 180;
+
+/* ---------------------------------------------------------------------------
+ * Armor stand model (units = Minecraft "pixels", 16 px = 1 block).
+ * Boxes are [x0,y0,z0, x1,y1,z1] relative to the part's pivot. World axes:
+ * +X east, +Y up, +Z south (the stand faces +Z).
+ * Dimensions follow the vanilla armor stand model.
+ * ------------------------------------------------------------------------- */
+const PARTS = [
+  { key: 'Head', label: 'Head', pivot: [0, 23, 0], def: [0, 0, 0], boxes: [[-1, 0, -1, 1, 7, 1]] },
+  { key: 'Body', label: 'Body', pivot: [0, 24, 0], def: [0, 0, 0], boxes: [
+      [-6, -3, -1.5, 6, 0, 1.5],   // shoulder bar
+      [-3, -10, -1, -1, -3, 1],    // right rib stick
+      [1, -10, -1, 3, -3, 1],      // left rib stick
+      [-4, -12, -1, 4, -10, 1] ] },// hip bar
+  { key: 'RightArm', label: 'Right arm', arm: true, pivot: [-5, 22, 0], def: [-15, 0, 10], boxes: [[-2, -10, -1, 0, 2, 1]] },
+  { key: 'LeftArm',  label: 'Left arm',  arm: true, pivot: [5, 22, 0],  def: [-10, 0, -10], boxes: [[0, -10, -1, 2, 2, 1]] },
+  { key: 'RightLeg', label: 'Right leg', pivot: [-1.9, 12, 0], def: [1, 0, 1],   boxes: [[-1, -11, -1, 1, 0, 1]] },
+  { key: 'LeftLeg',  label: 'Left leg',  pivot: [1.9, 12, 0],  def: [-1, 0, -1], boxes: [[-1, -11, -1, 1, 0, 1]] }
+];
+const BASEPLATE = [-6, 0, -6, 6, 1, 6];
+const PART_BY_KEY = {}; PARTS.forEach(function (p) { PART_BY_KEY[p.key] = p; });
+const CMD_ORDER = ['Head', 'Body', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg'];
+
+const OPTIONS = [
+  { id: 'showArms',  label: 'Show arms',  tag: 'ShowArms:1b' },
+  { id: 'baseplate', label: 'Baseplate',  tag: 'NoBasePlate:1b when hidden' },
+  { id: 'invisible', label: 'Invisible',  tag: 'Invisible:1b' },
+  { id: 'small',     label: 'Small',      tag: 'Small:1b' },
+  { id: 'noGravity', label: 'No gravity', tag: 'NoGravity:1b' }
+];
+const DEFAULT_OPTS = { showArms: true, baseplate: true, invisible: false, small: false, noGravity: false, rotation: 0, disabledSlots: 0 };
+
+/* ---------------------------------------------------------------------------
+ * State
+ * ------------------------------------------------------------------------- */
+/* Scene = an array of stands: [{ id, name, offset:[dx,dy,dz] (blocks), opts, pose, equipment }].
+ * state.opts / state.pose / state.equip always point at the ACTIVE stand's objects, so every
+ * single-stand editing function (sliders, presets, equipment...) keeps working on "the stand
+ * being edited" without knowing the scene exists. */
+function newEquip() { return { armor: null, trim: null, color: 'gold', main: null, off: null, glint: false, skull: null }; }
+/* ---- custom name + tags (per stand) ---- */
+const NAME_COLORS = ['black', 'dark_blue', 'dark_green', 'dark_aqua', 'dark_red', 'dark_purple', 'gold', 'gray', 'dark_gray', 'blue', 'green', 'aqua', 'red', 'light_purple', 'yellow', 'white'];
+function newCustom() { return { name: '', color: '', visible: false }; }
+function cleanCustom(c) {
+  c = c && typeof c === 'object' ? c : {};
+  return { name: typeof c.name === 'string' ? c.name.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 64) : '',
+           color: NAME_COLORS.indexOf(c.color) >= 0 ? c.color : '', visible: c.visible === true };
+}
+function cleanTagText(t) { return typeof t === 'string' ? t.slice(0, 300) : ''; }
+function parseTags(text) {            // any invalid tag => none are exported, and the message says why
+  var tags = [], bad = [];
+  String(text || '').split(',').forEach(function (raw) {
+    var t = raw.trim(); if (!t) return;
+    if (!/^[A-Za-z0-9_.+\-]+$/.test(t)) bad.push(t); else if (tags.indexOf(t) < 0) tags.push(t);
+  });
+  return { tags: bad.length ? [] : tags, bad: bad };
+}
+function defaultPose() { var o = {}; PARTS.forEach(function (p) { o[p.key] = p.def.slice(); }); return o; }
+var standSeq = 0;
+function newStand(name, offset) {
+  standSeq++;
+  return { id: 's' + standSeq, name: name || 'Stand ' + standSeq, offset: (offset || [0, 0, 0]).slice(),
+           opts: Object.assign({}, DEFAULT_OPTS), pose: defaultPose(), equipment: newEquip(), keyframes: [], custom: newCustom(), tagText: '' };
+}
+const state = { stands: [], activeId: null, opts: null, pose: null, equip: null, selected: 'Head', full: false, gizmo: true, directDrag: true };
+(function () { var s0 = newStand('Stand 1'); state.stands.push(s0); state.activeId = s0.id; state.opts = s0.opts; state.pose = s0.pose; state.equip = s0.equipment; })();
+function resetPoses() { PARTS.forEach(function (p) { state.pose[p.key] = p.def.slice(); }); }
+function standById(id) { return state.stands.filter(function (r) { return r.id === id; })[0]; }
+function activeRec() { return standById(state.activeId); }
+
+const clamp180 = function (v) { return Math.max(-180, Math.min(180, v)); };
+const wrap180 = function (a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; };
+
+/* ---------------------------------------------------------------------------
+ * Command generation
+ * ------------------------------------------------------------------------- */
+function fnum(v) {
+  var s = String(Math.round(v * 100) / 100);
+  if (s === '-0') s = '0';
+  return s + 'f';
+}
+function buildCommand() {           // the selected stand, in the syntax of the chosen version
+  var rec = activeRec(), st = toAscState(rec, 0, '', true);
+  st.position = ['~', '~', '~'];
+  st.tags = parseTags(rec.tagText).tags;  // group tags belong to the function export only
+  return ASC.generateCommand(st, $('#mcVer').value, { includeEquipment: true, fullPose: state.full });
+}
+function highlight(cmd) {
+  var esc = cmd.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc
+    .replace(/^\/summon minecraft:armor_stand/, '<span class="s">$&</span>')
+    .replace(/\b(ShowArms|NoBasePlate|Invisible|Small|NoGravity|DisabledSlots|Rotation|Pose|Head|Body|LeftArm|RightArm|LeftLeg|RightLeg|CustomName|CustomNameVisible|Tags|ArmorItems|HandItems|equipment|head|chest|legs|feet|mainhand|offhand|id|count|components|pattern|material)(?=:)/g, '<span class="k">$1</span>')
+    .replace(/(-?\d+(?:\.\d+)?[fb])(?![a-zA-Z])/g, '<span class="n">$1</span>');
+}
+
+/* ---------------------------------------------------------------------------
+ * Procedural pixel textures (so the app needs no downloaded game assets).
+ * To use your own: place tileable textures at web/textures/wood.png and
+ * web/textures/stone.png (e.g. oak_planks.png / smooth_stone.png).
+ * ------------------------------------------------------------------------- */
+function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+function pixelTexture(c) {
+  var t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function makeWoodTexture() {
+  var c = document.createElement('canvas'); c.width = c.height = 16;
+  var g = c.getContext('2d'), r = rng(7);
+  var bases = [[186, 148, 92], [176, 138, 84], [192, 154, 98], [181, 143, 89]];
+  for (var y = 0; y < 16; y++) {
+    var row = Math.floor(y / 4);
+    for (var x = 0; x < 16; x++) {
+      var n = (r() - 0.5) * 18;
+      if (y % 4 === 3) n -= 22;
+      if ((x + row * 5) % 16 === 0) n -= 14;
+      var col = bases[row].map(function (v) { return Math.max(0, Math.min(255, Math.round(v + n))); });
+      g.fillStyle = 'rgb(' + col.join(',') + ')'; g.fillRect(x, y, 1, 1);
+    }
+  }
+  return pixelTexture(c);
+}
+function makeStoneTexture() {
+  var c = document.createElement('canvas'); c.width = c.height = 16;
+  var g = c.getContext('2d'), r = rng(23);
+  for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
+    var v = Math.round(128 + (r() - 0.5) * 22 - (r() < 0.06 ? 24 : 0));
+    g.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 2) + ')'; g.fillRect(x, y, 1, 1);
+  }
+  return pixelTexture(c);
+}
+function makeBlobTexture() {
+  var c = document.createElement('canvas'); c.width = c.height = 64;
+  var g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/* ---------------------------------------------------------------------------
+ * Three.js scene
+ * ------------------------------------------------------------------------- */
+const viewportEl = $('#viewport');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+viewportEl.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1420);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+const CAM_START = new THREE.Vector3(55, 42, 88), CAM_TARGET = new THREE.Vector3(0, 16, 0);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.enablePan = false; controls.minDistance = 35; controls.maxDistance = 260;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+/* Rotate gizmo (TransformControls-style): rings follow the selected limb; dragging one writes the pose back to the UI. */
+const gizmo = new ViewportTools.RotateGizmo(camera, renderer.domElement, scene);
+gizmo.addEventListener('dragging-changed', function (e) { controls.enabled = !e.value; });
+gizmo.addEventListener('objectChange', function (e) { state.pose[state.selected] = e.pose; changed(); });
+function resetView() { camera.position.copy(CAM_START); controls.target.copy(CAM_TARGET); controls.update(); }
+resetView();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.85));
+var sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(40, 90, 60); scene.add(sun);
+
+window.Biomes.init(scene);   // dimension / biome scenery (src/biomes.js)
+var blobGeo = new THREE.PlaneGeometry(40, 40), blobMat = new THREE.MeshBasicMaterial({ map: makeBlobTexture(), transparent: true, depthWrite: false });
+
+var woodTex = makeWoodTexture(), stoneTex = makeStoneTexture();
+var woodTexCur = woodTex, stoneTexCur = stoneTex;
+function newMat(tex, list) {            // list = the owning stand's material list (for ghost mode)
+  var m = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  list.push(m); return m;
+}
+// Optional user-supplied textures override the procedural ones.
+function tryTexture(url, apply) {
+  new THREE.TextureLoader().load(url, function (t) {
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; apply(t);
+  }, undefined, function () { /* no custom texture: keep procedural */ });
+}
+
+function makeBox(b, mat) {
+  var w = b[3] - b[0], h = b[4] - b[1], d = b[5] - b[2];
+  var geo = new THREE.BoxGeometry(w, h, d);
+  geo.translate((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2);
+  // Scale UVs so one texture tile = 16 px (keeps pixels square on thin sticks).
+  var uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (var f = 0; f < 6; f++) for (var v = 0; v < 4; v++) {
+    var i = f * 4 + v;
+    uv.setXY(i, uv.getX(i) * dims[f][0] / 16, uv.getY(i) * dims[f][1] / 16);
+  }
+  uv.needsUpdate = true;
+  return new THREE.Mesh(geo, mat);
+}
+
+/* ---- one 3D instance per stand: anchor (scene offset) > root (float) > stand (scale + facing) ---- */
+const instances = {};                                  // stand id -> instance
+var root, stand, partObjs, baseGroup, allMats, blob;   // always bound to the ACTIVE stand's instance (see bindInstance)
+function buildInstance(rec) {
+  var inst = { id: rec.id, anchor: new THREE.Group(), root: new THREE.Group(), stand: new THREE.Group(),
+               partObjs: {}, mats: [], woodMats: [], equipToken: 0 };
+  inst.anchor.add(inst.root); inst.root.add(inst.stand); scene.add(inst.anchor);
+  inst.blob = new THREE.Mesh(blobGeo, blobMat); inst.blob.rotation.x = -Math.PI / 2; inst.blob.position.y = 0.03; inst.anchor.add(inst.blob);
+  var h = 8; inst.ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-h, 0.1, -h], [h, 0.1, -h], [h, 0.1, h], [-h, 0.1, h]].map(function (a) { return new THREE.Vector3(a[0], a[1], a[2]); })),
+    new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 }));
+  inst.ring.visible = false; inst.anchor.add(inst.ring);
+  PARTS.forEach(function (p) {
+    var g = new THREE.Group();
+    g.position.set(p.pivot[0], p.pivot[1], p.pivot[2]);
+    g.rotation.order = 'ZYX';              // Minecraft applies Z, then Y, then X
+    var mat = newMat(woodTexCur, inst.mats); inst.woodMats.push(mat);
+    var edgeMat = new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55 });
+    var meshes = p.boxes.map(function (b) {
+      var m = makeBox(b, mat);
+      m.userData.part = p.key; m.userData.sid = rec.id;
+      m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), edgeMat));
+      g.add(m); return m;
+    });
+    var armorGroup = new THREE.Group(), itemGroup = new THREE.Group(); g.add(armorGroup); g.add(itemGroup);
+    inst.stand.add(g);
+    inst.partObjs[p.key] = { group: g, meshes: meshes, mat: mat, edgeMat: edgeMat, armorGroup: armorGroup, itemGroup: itemGroup, extra: [] };
+  });
+  inst.baseMat = newMat(stoneTexCur, inst.mats);
+  inst.baseGroup = new THREE.Group();
+  var baseMesh = makeBox(BASEPLATE, inst.baseMat);
+  baseMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(baseMesh.geometry),
+    new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55 })));
+  inst.baseGroup.add(baseMesh); inst.stand.add(inst.baseGroup);
+  instances[rec.id] = inst;
+  return inst;
+}
+function destroyInstance(id) {
+  var inst = instances[id]; if (!inst) return;
+  if (axes.parent && inst.anchor.getObjectById(axes.id)) axes.parent.remove(axes);
+  scene.remove(inst.anchor);
+  inst.anchor.traverse(function (n) {
+    if (n.geometry && n.geometry !== blobGeo) n.geometry.dispose();
+    if (n.material && n.material !== blobMat && n.material.dispose) n.material.dispose();
+  });
+  delete instances[id];
+}
+function bindInstance(inst) { root = inst.root; stand = inst.stand; partObjs = inst.partObjs; baseGroup = inst.baseGroup; allMats = inst.mats; blob = inst.blob; }
+
+// Optional user-supplied textures override the procedural ones (applied to every stand, present and future).
+tryTexture('textures/wood.png', function (t) { woodTexCur = t; Object.keys(instances).forEach(function (k) { instances[k].woodMats.forEach(function (m) { m.map = t; m.needsUpdate = true; }); }); });
+tryTexture('textures/stone.png', function (t) { stoneTexCur = t; Object.keys(instances).forEach(function (k) { instances[k].baseMat.map = t; instances[k].baseMat.needsUpdate = true; }); });
+
+var axes = new THREE.AxesHelper(10);     // gizmo on the selected part
+axes.material.depthTest = false; axes.renderOrder = 10;
+
+/* ---- applying state to the scene ---- */
+var hovered = null, hoveredId = null;
+function refreshHighlights() {
+  state.stands.forEach(function (rec) {
+    var inst = instances[rec.id]; if (!inst) return;
+    PARTS.forEach(function (p) {
+      var o = inst.partObjs[p.key], sel = rec.id === state.activeId && p.key === state.selected,
+          hov = rec.id === hoveredId && p.key === hovered && !sel;
+      o.mat.emissive.setHex(sel ? 0x4a3b00 : hov ? 0x262626 : 0x000000);
+      o.edgeMat.color.setHex(sel ? 0xfacc15 : hov ? 0xffffff : 0x000000);
+      o.edgeMat.opacity = sel || hov ? 1 : 0.55;
+    });
+    inst.ring.visible = rec.id === state.activeId && state.stands.length > 1;     // ground ring marks the stand being edited
+  });
+}
+function applyPose(rec) {
+  rec = rec || activeRec();
+  var po = instances[rec.id].partObjs;
+  PARTS.forEach(function (p) {
+    var o = po[p.key], v = rec.pose[p.key];
+    // Minecraft model space -> world: X keeps its sign, Y and Z are mirrored.
+    o.group.rotation.set(v[0] * DEG, -v[1] * DEG, -v[2] * DEG);
+    o.group.visible = !p.arm || rec.opts.showArms;
+  });
+}
+function applyOptions(rec) {
+  rec = rec || activeRec();
+  var inst = instances[rec.id], o = rec.opts;
+  inst.baseGroup.visible = o.baseplate;
+  inst.stand.scale.setScalar(o.small ? 0.5 : 1);
+  inst.stand.rotation.y = -o.rotation * DEG;            // +yaw = clockwise from above
+  inst.blob.scale.setScalar(o.small ? 0.5 : 1); inst.blob.visible = !o.invisible;
+  inst.mats.forEach(function (m) {                      // invisible = ghost preview
+    m.transparent = o.invisible; m.opacity = o.invisible ? 0.3 : 1; m.depthWrite = !o.invisible; m.needsUpdate = true;
+  });
+  inst.anchor.position.set(rec.offset[0] * 16, rec.offset[1] * 16, rec.offset[2] * 16);   // scene offset: blocks -> pixels
+}
+
+function resize() {
+  var w = viewportEl.clientWidth, h = viewportEl.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(viewportEl); resize();
+
+(function tick(t) {
+  controls.update();
+  state.stands.forEach(function (rec) {                // float preview for no-gravity stands
+    var inst = instances[rec.id]; if (inst) inst.root.position.y = rec.opts.noGravity ? 12 + Math.sin(t / 600) * 0.8 : 0;
+  });
+  glintTick(t);
+  if (window.animFrameHook) window.animFrameHook(t - (tick.last || t)); tick.last = t;
+  gizmo.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+})(0);
+
+/* ---------------------------------------------------------------------------
+ * Picking & mouse posing
+ * ------------------------------------------------------------------------- */
+const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pick(e) {
+  var r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  var objs = [];
+  state.stands.forEach(function (rec) {
+    var po = instances[rec.id].partObjs;
+    PARTS.forEach(function (p) { var o = po[p.key]; if (o.group.visible) objs = objs.concat(o.meshes, o.extra || []); });
+  });
+  var hit = raycaster.intersectObjects(objs, false)[0];
+  return hit ? { id: hit.object.userData.sid, key: hit.object.userData.part } : null;
+}
+var drag = null;
+// Capture phase: runs before OrbitControls so we can take over the gesture.
+viewportEl.addEventListener('pointerdown', function (e) {
+  if (e.button !== 0) return;
+  if (!anim.playing && gizmo.pointerDown(e)) { e.stopPropagation(); e.preventDefault(); return; }   // grabbed a gizmo ring
+  var h = pick(e);
+  if (!h) return;                                       // background -> orbit
+  if (h.id !== state.activeId) activateStand(h.id);     // clicking another stand makes it the one being edited
+  select(h.key);
+  if (!state.directDrag) return;                        // direct limb dragging switched off: just select (the gizmo does the rotating)
+  drag = { key: h.key, x: e.clientX, y: e.clientY };
+  controls.enabled = false;
+  renderer.domElement.style.cursor = 'grabbing';
+}, true);
+window.addEventListener('pointermove', function (e) {
+  if (gizmo.dragging) { gizmo.pointerMove(e); return; }
+  if (!drag) return;
+  var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  var v = state.pose[drag.key], sgn = camera.position.z >= 0 ? 1 : -1, k = 0.6;
+  if (e.shiftKey) {
+    v[2] = wrap180(v[2] + dx * k * sgn);                               // roll
+  } else {
+    v[1] = wrap180(v[1] - dx * k * sgn);                               // yaw
+    v[0] = wrap180(v[0] + (drag.key === 'Head' ? 1 : -1) * dy * k * sgn * (state.invert ? -1 : 1)); // pitch
+  }
+  changed();
+});
+function endDrag() { if (drag) { drag = null; controls.enabled = true; renderer.domElement.style.cursor = 'default'; } }
+window.addEventListener('pointerup', function () { gizmo.pointerUp(); endDrag(); });
+window.addEventListener('pointercancel', function () { gizmo.pointerUp(); endDrag(); });
+viewportEl.addEventListener('pointermove', function (e) {
+  if (drag || e.buttons || gizmo.dragging) return;
+  if (gizmo.hover(e) >= 0) { renderer.domElement.style.cursor = 'pointer'; return; }
+  var h = pick(e), k = h ? h.key : null, id = h ? h.id : null;
+  if (k !== hovered || id !== hoveredId) { hovered = k; hoveredId = id; refreshHighlights(); }
+  renderer.domElement.style.cursor = k ? 'grab' : 'default';
+});
+viewportEl.addEventListener('pointerleave', function () { if (hovered) { hovered = null; hoveredId = null; refreshHighlights(); } });
+viewportEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+$('#resetView').addEventListener('click', resetView);
+
+/* ---------------------------------------------------------------------------
+ * UI construction
+ * ------------------------------------------------------------------------- */
+// Option toggles
+OPTIONS.forEach(function (o) {
+  var row = document.createElement('label');
+  row.className = 'flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-slate-800/60';
+  row.innerHTML =
+    '<span><span class="block text-sm font-medium text-slate-100">' + o.label + '</span>' +
+    '<code class="text-[11px] text-slate-400">' + o.tag + '</code></span>' +
+    '<span class="relative inline-flex"><input type="checkbox" class="peer sr-only" data-opt="' + o.id + '">' +
+    '<span class="block h-6 w-11 rounded-full bg-slate-600 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300"></span>' +
+    '<span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></span></span>';
+  $('#options').appendChild(row);
+  row.querySelector('input').addEventListener('change', function (e) {
+    state.opts[o.id] = e.target.checked;
+    if (o.id === 'showArms' && !e.target.checked && PART_BY_KEY[state.selected].arm) select('Head');
+    changed();
+  });
+});
+function setFacing(v) { state.opts.rotation = clamp180(v); changed(); }
+$('#facing').addEventListener('input', function (e) { setFacing(parseFloat(e.target.value)); });
+$('#facingNum').addEventListener('input', function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) setFacing(v); });
+$('#facingNum').addEventListener('change', syncUI);
+
+// Part buttons
+PARTS.forEach(function (p) {
+  var b = document.createElement('button');
+  b.dataset.key = p.key; b.textContent = p.label;
+  b.addEventListener('click', function () { select(p.key); });
+  $('#partBtns').appendChild(b);
+});
+
+// Rotation rows
+const AXES = [
+  { name: 'Pitch', axis: 'X', cls: 'text-rose-400' },
+  { name: 'Yaw',   axis: 'Y', cls: 'text-emerald-400' },
+  { name: 'Roll',  axis: 'Z', cls: 'text-sky-400' }
+];
+AXES.forEach(function (a, i) {
+  var row = document.createElement('div');
+  row.className = 'flex items-center gap-3';
+  row.innerHTML =
+    '<span class="w-16 text-sm font-medium ' + a.cls + '">' + a.name + ' <span class="text-xs opacity-70">' + a.axis + '</span></span>' +
+    '<input type="range" min="-180" max="180" step="1" class="flex-1" data-r="' + i + '">' +
+    '<input type="number" min="-180" max="180" step="0.5" class="w-20 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-right text-sm" data-n="' + i + '">';
+  $('#rot').appendChild(row);
+  row.querySelector('[data-r]').addEventListener('input', function (e) { setAngle(i, parseFloat(e.target.value)); });
+  var num = row.querySelector('[data-n]');
+  num.addEventListener('input', function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) setAngle(i, v); });
+  num.addEventListener('change', syncUI);
+});
+function setAngle(i, v) { state.pose[state.selected][i] = clamp180(v); changed(); }
+
+$('#resetPart').addEventListener('click', function () { state.pose[state.selected] = PART_BY_KEY[state.selected].def.slice(); changed(); });
+$('#resetAll').addEventListener('click', function () { resetPoses(); changed(); });
+$('#fullPose').addEventListener('change', function (e) { state.full = e.target.checked; syncUI(); });
+
+function select(key) {
+  state.selected = key;
+  if (axes.parent) axes.parent.remove(axes);
+  partObjs[key].group.add(axes);
+  gizmo.attach(partObjs[key].group);
+  refreshHighlights(); syncUI();
+}
+function changed() { applyPose(); applyOptions(); syncUI(); }
+
+/* ---- sync state -> DOM ---- */
+function syncUI() {
+  document.querySelectorAll('[data-opt]').forEach(function (el) { el.checked = !!state.opts[el.dataset.opt]; });
+  var rot = state.opts.rotation;
+  $('#facing').value = rot;
+  if (document.activeElement !== $('#facingNum')) $('#facingNum').value = rot;
+
+  document.querySelectorAll('#partBtns button').forEach(function (b) {
+    var p = PART_BY_KEY[b.dataset.key], sel = p.key === state.selected, off = p.arm && !state.opts.showArms;
+    b.disabled = off;
+    b.className = 'rounded-md border px-2 py-2 text-sm transition ' +
+      (off ? 'cursor-not-allowed border-slate-800 text-slate-600' :
+       sel ? 'border-amber-400 bg-amber-400/15 text-amber-200' :
+             'border-slate-700 text-slate-200 hover:bg-slate-800');
+  });
+  var v = state.pose[state.selected];
+  for (var i = 0; i < 3; i++) {
+    $('[data-r="' + i + '"]').value = Math.round(v[i]);
+    var n = $('[data-n="' + i + '"]');
+    if (document.activeElement !== n) n.value = Math.round(v[i] * 10) / 10;
+  }
+  $('#selBadge').textContent = PART_BY_KEY[state.selected].label + '  [' + v.map(function (a) { return Math.round(a * 10) / 10; }).join(', ') + ']';
+
+  var cmd = buildCommand();
+  $('#cmd').innerHTML = highlight(cmd);
+  renderLengthGuard(cmd);
+  if (typeof syncSlots === 'function') syncSlots();
+  syncCustomInputs();
+  $('#mcVerTop').value = $('#mcVer').value;
+  if (window.updateFnPreviewHook) window.updateFnPreviewHook();
+  if (window.scheduleHashHook) window.scheduleHashHook();
+}
+
+/* ---------------------------------------------------------------------------
+ * Copy to clipboard (Python/pyperclip first, browser APIs as fallback)
+ * ------------------------------------------------------------------------- */
+const hasPy = function () { return !!(window.pywebview && window.pywebview.api && window.pywebview.api.copy_text); };
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+function setupCopy(btnSel, label) {
+  var btn = $(btnSel), icon = btn.querySelector('.ci'), txt = btn.querySelector('.ct'), timer = null;
+  btn.addEventListener('click', async function () {
+    var text = buildCommand(), ok = false;
+    if (hasPy()) { try { var r = await window.pywebview.api.copy_text(text); ok = !!(r && r.ok); } catch (e) {} }
+    if (!ok) { try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = fallbackCopy(text); } }
+    icon.textContent = ok ? '✔' : '⚠';
+    txt.textContent = ok ? 'Copied!' : 'Copy failed - select the command and press Ctrl+C';
+    btn.classList.toggle('brightness-125', ok);
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      icon.textContent = '📋'; txt.textContent = label; btn.classList.remove('brightness-125');
+    }, 1800);
+  });
+}
+setupCopy('#copyBtn', 'Copy Minecraft Client command');
+
+/* ---------------------------------------------------------------------------
+ * Presets
+ * ------------------------------------------------------------------------- */
+var toastTimer = null;
+function toast(msg) {
+  var t = $('#toast'); t.textContent = msg; t.style.opacity = '1';
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.opacity = '0'; }, 2000);
+}
+const BUILTIN = {          // [X, Y, Z] degrees; pose only
+  'Default': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-15, 0, 10], LeftArm: [-10, 0, -10], RightLeg: [1, 0, 1], LeftLeg: [-1, 0, -1] },
+  'T-Pose': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [0, 0, 90], LeftArm: [0, 0, -90], RightLeg: [0, 0, 0], LeftLeg: [0, 0, 0] },
+  'Walking': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-20, 0, 0], LeftArm: [20, 0, 0], RightLeg: [20, 0, 0], LeftLeg: [-20, 0, 0] },
+  'Zombie': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-90, 0, 0], LeftArm: [-90, 0, 0], RightLeg: [0, 0, 0], LeftLeg: [0, 0, 0] },
+  'Sitting': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-40, 0, 10], LeftArm: [-40, 0, -10], RightLeg: [-90, 10, 0], LeftLeg: [-90, -10, 0] },
+  'Waving': { Head: [0, 0, 10], Body: [0, 0, 0], RightArm: [-10, 0, 140], LeftArm: [-10, 0, -10], RightLeg: [1, 0, 1], LeftLeg: [-1, 0, -1] },
+  'Cheering': { Head: [-20, 0, 0], Body: [0, 0, 0], RightArm: [-10, 0, 150], LeftArm: [-10, 0, -150], RightLeg: [0, 0, 5], LeftLeg: [0, 0, -5] },
+  'Salute': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-140, -50, 0], LeftArm: [0, 0, -5], RightLeg: [0, 0, 0], LeftLeg: [0, 0, 0] },
+  'Pointing': { Head: [0, 0, 0], Body: [0, 0, 0], RightArm: [-90, 0, 0], LeftArm: [-10, 0, -10], RightLeg: [1, 0, 1], LeftLeg: [-1, 0, -1] },
+  'Sad': { Head: [35, 0, 0], Body: [5, 0, 0], RightArm: [0, 0, 5], LeftArm: [0, 0, -5], RightLeg: [0, 0, 0], LeftLeg: [0, 0, 0] }
+};
+function serialize(name) {
+  var pose = {}; PARTS.forEach(function (p) { pose[p.key] = state.pose[p.key].slice(); });
+  return { app: 'ArmorStandStudio', version: 1, name: name || '', options: Object.assign({}, state.opts), pose: pose,
+    custom: Object.assign({}, activeRec().custom), tags: parseTags(activeRec().tagText).tags };
+}
+function applyPreset(data) {
+  var opts = data.options || data.opts || {}, pose = data.pose || {};
+  Object.assign(state.opts, DEFAULT_OPTS);              // in place: state.opts is the active stand's own object
+  Object.keys(DEFAULT_OPTS).forEach(function (k) {
+    if (k in opts) state.opts[k] = (k === 'rotation') ? clamp180(Number(opts[k]) || 0) : (k === 'disabledSlots') ? QOL.normalizeDisabledSlots(opts[k]) : !!opts[k];
+  });
+  if ('custom' in data) activeRec().custom = cleanCustom(data.custom);     // older files have neither: keep the stand's own
+  if ('tags' in data) activeRec().tagText = cleanTagText(Array.isArray(data.tags) ? data.tags.join(', ') : '');
+  resetPoses();
+  PARTS.forEach(function (p) {
+    var v = pose[p.key];
+    if (Array.isArray(v) && v.length === 3 && v.every(function (n) { return isFinite(Number(n)); })) {
+      state.pose[p.key] = v.map(function (n) { return clamp180(Number(n)); });
+    }
+  });
+  if (PART_BY_KEY[state.selected].arm && !state.opts.showArms) select('Head');
+  changed();
+}
+
+// Storage: Python (config folder) when running as the desktop app, localStorage in a plain browser.
+const LS_KEY = 'armorStandStudio.presets';
+const Store = {
+  async list() {
+    if (hasPy()) { try { return await window.pywebview.api.list_presets() || {}; } catch (e) { return {}; } }
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch (e) { return {}; }
+  },
+  async save(name, data) {
+    if (hasPy()) { var r = await window.pywebview.api.save_preset(name, data); return !!(r && r.ok); }
+    try { var all = await this.list(); all[name] = data; localStorage.setItem(LS_KEY, JSON.stringify(all)); return true; } catch (e) { return false; }
+  },
+  async remove(name) {
+    if (hasPy()) { await window.pywebview.api.delete_preset(name); return; }
+    try { var all = await this.list(); delete all[name]; localStorage.setItem(LS_KEY, JSON.stringify(all)); } catch (e) {}
+  },
+  async exportFile(data, name) {
+    if (hasPy()) { var r = await window.pywebview.api.export_preset(data, name || 'armor-stand-pose'); return r && r.ok; }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = (name || 'armor-stand-pose') + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    return true;
+  }
+};
+
+async function renderPresets() {
+  var list = $('#myPresets'), all = await Store.list(), names = Object.keys(all).sort();
+  list.innerHTML = '';
+  if (!names.length) {
+    var empty = document.createElement('div'); empty.className = 'text-xs text-slate-500'; empty.textContent = 'Nothing saved yet.';
+    list.appendChild(empty); return;
+  }
+  names.forEach(function (name) {
+    var row = document.createElement('div');
+    row.className = 'flex items-center gap-2 rounded-md bg-slate-950 px-2 py-1';
+    var load = document.createElement('button');
+    load.className = 'min-w-0 flex-1 truncate text-left text-sm hover:text-emerald-300'; load.textContent = name;
+    load.addEventListener('click', function () { applyPreset(all[name]); toast('Loaded "' + name + '"'); });
+    var del = document.createElement('button');
+    del.className = 'text-xs text-slate-500 hover:text-rose-400'; del.textContent = 'Delete';
+    del.addEventListener('click', async function () { await Store.remove(name); renderPresets(); });
+    row.appendChild(load); row.appendChild(del); list.appendChild(row);
+  });
+}
+Object.keys(BUILTIN).forEach(function (name) {
+  var b = document.createElement('button');
+  b.className = 'rounded-full border border-slate-700 px-3 py-1 text-xs hover:bg-slate-800'; b.textContent = name;
+  b.addEventListener('click', function () {
+    if (anim.preview) return;
+    state.opts.showArms = true;
+    CMD_ORDER.forEach(function (k) { state.pose[k] = BUILTIN[name][k].slice(); });
+    changed();
+  });
+  $('#builtins').appendChild(b);
+});
+$('#savePreset').addEventListener('click', async function () {
+  var name = $('#presetName').value.trim();
+  if (!name) { $('#presetName').focus(); return; }
+  var ok = await Store.save(name, serialize(name));
+  toast(ok ? 'Saved "' + name + '"' : 'Could not save preset'); if (ok) { $('#presetName').value = ''; renderPresets(); }
+});
+$('#exportBtn').addEventListener('click', async function () {
+  var name = $('#presetName').value.trim() || 'armor-stand-pose';
+  var ok = await Store.exportFile(serialize(name), name); if (ok) toast('Exported');
+});
+$('#importBtn').addEventListener('click', async function () {
+  if (hasPy()) {
+    var r = await window.pywebview.api.import_preset();
+    if (r && r.ok) { applyPreset(r.data); toast('Imported'); }
+    else if (r && r.error) toast('Import failed: ' + r.error);
+  } else { $('#importFile').click(); }
+});
+$('#importFile').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () { try { applyPreset(JSON.parse(rd.result)); toast('Imported'); } catch (err) { toast('Not a valid preset file'); } };
+  rd.readAsText(f); e.target.value = '';
+});
+
+/* ---------------------------------------------------------------------------
+ * Equipment: armor sets, trims, hand items
+ * Textures are optional: drop the game's own PNGs into textures/ (same folder
+ * layout as the resource pack, see textures/README.txt). Missing ones fall back
+ * to simple placeholders so everything still works.
+ * ------------------------------------------------------------------------- */
+const ARMOR_MATS = [
+  { id: 'leather',   label: 'Leather',   item: 'leather' },
+  { id: 'copper',    label: 'Copper',    item: 'copper' },
+  { id: 'iron',      label: 'Iron',      item: 'iron' },
+  { id: 'gold',      label: 'Gold',      item: 'golden' },
+  { id: 'diamond',   label: 'Diamond',   item: 'diamond' },
+  { id: 'netherite', label: 'Netherite', item: 'netherite' },
+  { id: 'chainmail', label: 'Chainmail', item: 'chainmail' }
+];
+const ARMOR_HEX = { leather: 0xa06540, copper: 0xc0714f, iron: 0xd8d8d8, gold: 0xe9c547, diamond: 0x3fd6c8, netherite: 0x4a4247, chainmail: 0x9a9aa3 };
+const TOOL_MATS = [
+  { id: 'copper',    label: 'Copper',    item: 'copper',    hex: 0xc0714f },
+  { id: 'iron',      label: 'Iron',      item: 'iron',      hex: 0xd8d8d8 },
+  { id: 'diamond',   label: 'Diamond',   item: 'diamond',   hex: 0x3fd6c8 },
+  { id: 'gold',      label: 'Gold',      item: 'golden',    hex: 0xe9c547 },
+  { id: 'netherite', label: 'Netherite', item: 'netherite', hex: 0x4a4247 }
+];
+const TOOL_TYPES = [
+  { id: 'sword',   label: 'Sword',   mats: true },
+  { id: 'pickaxe', label: 'Pickaxe', mats: true },
+  { id: 'axe',     label: 'Axe',     mats: true },
+  { id: 'shovel',  label: 'Shovel',  mats: true },
+  { id: 'hoe',     label: 'Hoe',     mats: true },
+  { id: 'trident', label: 'Trident' },
+  { id: 'mace',    label: 'Mace' },
+  { id: 'shield',  label: 'Shield' }
+];
+const TRIM_PATTERNS = ['Bolt', 'Coast', 'Dune', 'Eye', 'Flow', 'Host', 'Raiser', 'Rib', 'Sentry', 'Shaper', 'Silence', 'Snout', 'Spire', 'Tide', 'Vex', 'Ward', 'Wayfinder', 'Wild']
+  .map(function (n) { return { id: n.toLowerCase(), label: n }; });
+const TRIM_COLORS = [
+  { id: 'amethyst',  label: 'Amethyst Shard',  hex: 0x9a5cc6 },
+  { id: 'copper',    label: 'Copper Ingot',    hex: 0xb4684d },
+  { id: 'diamond',   label: 'Diamond',         hex: 0x6eecd2 },
+  { id: 'emerald',   label: 'Emerald',         hex: 0x11a036 },
+  { id: 'gold',      label: 'Gold Ingot',      hex: 0xdeb12d },
+  { id: 'iron',      label: 'Iron Ingot',      hex: 0xececec },
+  { id: 'lapis',     label: 'Lapis Lazuli',    hex: 0x416e97 },
+  { id: 'netherite', label: 'Netherite Ingot', hex: 0x625859 },
+  { id: 'quartz',    label: 'Nether Quartz',   hex: 0xe3d4c4 },
+  { id: 'redstone',  label: 'Redstone Dust',   hex: 0x971607 },
+  { id: 'resin',     label: 'Resin Brick',     hex: 0xfc7812 }
+];
+const DARKER_PALETTE = ['iron', 'gold', 'diamond', 'netherite', 'copper'];   // armor == trim material -> "_darker" palette
+const ARMOR_PIECES = ['helmet', 'chestplate', 'leggings', 'boots'];
+const SLOT_KEYS = ['head', 'chest', 'legs', 'feet'];
+
+/* which model boxes each armor slot covers: part, texture layer, uv offset, box extents (part-local, y up), inflate */
+const ARMOR_BOXES = [
+  { slot: 'head',  part: 'Head',     layer: 1, u: 0,  v: 0,  ext: [-4, 0, -4, 4, 8, 4],     inf: 1 },
+  { slot: 'chest', part: 'Body',     layer: 1, u: 16, v: 16, ext: [-4, -12, -2, 4, 0, 2],   inf: 1 },
+  { slot: 'chest', part: 'RightArm', layer: 1, u: 40, v: 16, ext: [-3, -10, -2, 1, 2, 2],   inf: 1 },
+  { slot: 'chest', part: 'LeftArm',  layer: 1, u: 40, v: 16, ext: [-1, -10, -2, 3, 2, 2],   inf: 1, mirror: true },
+  { slot: 'legs',  part: 'Body',     layer: 2, u: 16, v: 16, ext: [-4, -12, -2, 4, 0, 2],   inf: 0.5 },
+  { slot: 'legs',  part: 'RightLeg', layer: 2, u: 0,  v: 16, ext: [-2, -12, -2, 2, 0, 2],   inf: 0.5 },
+  { slot: 'legs',  part: 'LeftLeg',  layer: 2, u: 0,  v: 16, ext: [-2, -12, -2, 2, 0, 2],   inf: 0.5, mirror: true },
+  { slot: 'feet',  part: 'RightLeg', layer: 1, u: 0,  v: 16, ext: [-2, -12, -2, 2, 0, 2],   inf: 1 },
+  { slot: 'feet',  part: 'LeftLeg',  layer: 1, u: 0,  v: 16, ext: [-2, -12, -2, 2, 0, 2],   inf: 1, mirror: true }
+];
+
+state.invert = false;
+
+/* ---- texture URLs (vanilla resource-pack layout first, a few older names as alternates) ---- */
+function armorUrls(mat, layer) {
+  return layer === 1
+    ? ['textures/entity/equipment/humanoid/' + mat + '.png', 'textures/armor/' + mat + '_layer_1.png', 'textures/models/armor/' + mat + '_layer_1.png']
+    : ['textures/entity/equipment/humanoid_leggings/' + mat + '.png', 'textures/armor/' + mat + '_layer_2.png', 'textures/models/armor/' + mat + '_layer_2.png'];
+}
+function leatherOverlayUrls(layer) {
+  return layer === 1
+    ? ['textures/entity/equipment/humanoid/leather_overlay.png', 'textures/armor/leather_layer_1_overlay.png', 'textures/models/armor/leather_layer_1_overlay.png']
+    : ['textures/entity/equipment/humanoid_leggings/leather_overlay.png', 'textures/armor/leather_layer_2_overlay.png', 'textures/models/armor/leather_layer_2_overlay.png'];
+}
+function trimUrls(pattern, layer) {
+  return layer === 1
+    ? ['textures/trims/entity/humanoid/' + pattern + '.png', 'textures/trims/' + pattern + '.png']
+    : ['textures/trims/entity/humanoid_leggings/' + pattern + '.png', 'textures/trims/' + pattern + '_leggings.png'];
+}
+function paletteUrls(name) { return ['textures/trims/color_palettes/' + name + '.png']; }
+function itemUrls(name) { return ['textures/item/' + name + '.png']; }
+const TRIDENT_URLS = ['textures/entity/trident.png'];
+const SHIELD_URLS = ['textures/entity/shield/shield_base_nopattern.png', 'textures/entity/shield_base_nopattern.png'];
+
+/* ---- image / texture helpers ---- */
+const imgCache = {}, missingTex = {};
+function loadImg(urls) {
+  var key = urls.join('|');
+  if (imgCache[key]) return imgCache[key];
+  return (imgCache[key] = new Promise(function (resolve) {
+    var i = 0;
+    (function next() {
+      if (i >= urls.length) { missingTex[urls[0]] = true; return resolve(null); }
+      var u = urls[i++], emb = window.TEXDATA && window.TEXDATA[u];
+      if (!emb && location.protocol === 'file:') return next();      // loose files are unusable by WebGL on file://
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = next;
+      im.src = emb || u;
+    })();
+  }));
+}
+function texFrom(src) {
+  var t = src instanceof HTMLCanvasElement ? new THREE.CanvasTexture(src) : new THREE.Texture(src);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true;
+  return t;
+}
+function readPixels(src) {      // null when the browser blocks pixel access (page opened from file://)
+  try {
+    var c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    var g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    return { canvas: c, data: g.getImageData(0, 0, c.width, c.height) };
+  } catch (e) { return null; }
+}
+function hexCss(h) { return '#' + ('000000' + h.toString(16)).slice(-6); }
+function mkCanvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+/* ---- placeholders (used only when a texture file is missing) ---- */
+function placeholderArmor(mat) {
+  var c = mkCanvas(64, 32), g = c.getContext('2d'), r = rng(mat.length * 977 + mat.charCodeAt(0));
+  var base = mat === 'leather' ? 0x9a9a9a : ARMOR_HEX[mat];
+  var br = (base >> 16) & 255, bg = (base >> 8) & 255, bb = base & 255;
+  for (var y = 0; y < 32; y++) for (var x = 0; x < 64; x++) {
+    var n = (r() - 0.5) * 30 + (((x >> 2) + (y >> 2)) % 2 ? 6 : -6);
+    g.fillStyle = 'rgb(' + [br, bg, bb].map(function (v) { return Math.max(0, Math.min(255, Math.round(v + n))); }).join(',') + ')';
+    g.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
+function placeholderTool(tool, hex) {
+  var c = mkCanvas(16, 16), g = c.getContext('2d'), m = hexCss(hex), dk = hexCss(((hex >> 1) & 0x7f7f7f)), wood = '#8b5a2b';
+  function px(x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+  for (var i = 0; i < 8; i++) px(1 + i, 14 - i, wood);
+  var P = {
+    sword:   [[9,6],[10,5],[11,4],[12,3],[13,2],[14,1],[10,6],[11,5],[12,4],[13,3],[14,2],[8,9],[9,8],[7,8],[8,7],[9,9]],
+    pickaxe: [[8,6],[9,5],[10,4],[11,3],[12,3],[13,4],[14,5],[14,6],[11,2],[12,2],[10,3],[9,4]],
+    axe:     [[8,6],[9,5],[9,4],[10,3],[11,2],[12,2],[11,3],[10,4],[10,5],[11,4],[12,3]],
+    shovel:  [[9,6],[10,5],[11,4],[12,3],[12,4],[11,3],[13,2],[12,2],[13,3]],
+    hoe:     [[8,6],[9,5],[10,4],[11,3],[12,3],[13,3],[13,4],[12,4],[14,3]]
+  }[tool] || [];
+  P.forEach(function (p, k) { px(p[0], p[1], k % 3 === 2 ? dk : m); });
+  return c;
+}
+function placeholderPlain(w, h, hex) {
+  var c = mkCanvas(w, h), g = c.getContext('2d'); g.fillStyle = hexCss(hex); g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(0.5, 0.5, w - 1, h - 1); return c;
+}
+
+/* ---- Minecraft-style box with proper UV layout (part-local space, y up, front = +Z) ---- */
+function mcBox(u, v, ext, inf, mirror, W, H) {
+  var unit = W / 64;
+  var x0 = ext[0] - inf, y0 = ext[1] - inf, z0 = ext[2] - inf, x1 = ext[3] + inf, y1 = ext[4] + inf, z1 = ext[5] + inf;
+  var w = ext[3] - ext[0], h = ext[4] - ext[1], d = ext[5] - ext[2];
+  var pos = [], nor = [], uv = [], idx = [];
+  function face(c, n, rect) {
+    var b = pos.length / 3, ru = rect[0] * unit, rv = rect[1] * unit, rw = rect[2] * unit, rh = rect[3] * unit;
+    var t = [[ru, rv + rh], [ru + rw, rv + rh], [ru + rw, rv], [ru, rv]];           // BL, BR, TR, TL
+    if (mirror) t = [t[1], t[0], t[3], t[2]];
+    for (var k = 0; k < 4; k++) { pos.push(c[k][0], c[k][1], c[k][2]); nor.push(n[0], n[1], n[2]); uv.push(t[k][0] / W, 1 - t[k][1] / H); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  var rSide = mirror ? [u + d + w, v + d, d, h] : [u, v + d, d, h];        // entity's right (-X)
+  var lSide = mirror ? [u, v + d, d, h] : [u + d + w, v + d, d, h];        // entity's left  (+X)
+  face([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], [0,0,1],  [u + d, v + d, w, h]);          // front
+  face([[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]], [0,0,-1], [u + 2 * d + w, v + d, w, h]);  // back
+  face([[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], [-1,0,0], rSide);
+  face([[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]], [1,0,0],  lSide);
+  face([[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]], [0,1,0],  [u + d, v, w, d]);              // top
+  face([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]], [0,-1,0], [u + d + w, v, w, d]);          // bottom
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/* ---- textures: armor, trims ---- */
+const armorTexCache = {};
+function getArmorTex(mat, layer) {
+  var k = mat + layer;
+  return armorTexCache[k] || (armorTexCache[k] = loadImg(armorUrls(mat, layer)).then(function (im) { return texFrom(im || placeholderArmor(mat)); }));
+}
+function getOverlayTex(layer) {
+  var k = 'ov' + layer;
+  return armorTexCache[k] || (armorTexCache[k] = loadImg(leatherOverlayUrls(layer)).then(function (im) { return im ? texFrom(im) : null; }));
+}
+function paletteColors(im) {
+  var px = im && readPixels(im); if (!px) return null;
+  var out = [], d = px.data.data;
+  for (var i = 0; i < px.data.width; i++) out.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+  return out;
+}
+const trimTexCache = {};
+function getTrimTex(pattern, layer, colorId, armorId) {
+  var palName = (DARKER_PALETTE.indexOf(colorId) >= 0 && armorId === colorId) ? colorId + '_darker' : colorId;
+  var k = pattern + layer + palName;
+  return trimTexCache[k] || (trimTexCache[k] = Promise.all([
+    loadImg(trimUrls(pattern, layer)), loadImg(paletteUrls('trim_palette')), loadImg(paletteUrls(palName))
+  ]).then(function (r) {
+    var im = r[0]; if (!im) return null;
+    var key = paletteColors(r[1]), pal = paletteColors(r[2]), px = readPixels(im);
+    var base = TRIM_COLORS.filter(function (c) { return c.id === colorId; })[0].hex;
+    if (palName !== colorId) base = ((base >> 1) & 0x7f7f7f);                 // fallback tint for "darker"
+    if (px && key && pal && key.length === pal.length) {                      // exact vanilla palette swap
+      var d = px.data.data;
+      for (var i = 0; i < d.length; i += 4) {
+        if (!d[i + 3]) continue;
+        var best = 0, bd = 1e9;
+        for (var j = 0; j < key.length; j++) {
+          var dd = Math.abs(d[i] - key[j][0]) + Math.abs(d[i + 1] - key[j][1]) + Math.abs(d[i + 2] - key[j][2]);
+          if (dd < bd) { bd = dd; best = j; }
+        }
+        d[i] = pal[best][0]; d[i + 1] = pal[best][1]; d[i + 2] = pal[best][2];
+      }
+      px.canvas.getContext('2d').putImageData(px.data, 0, 0);
+      return { tex: texFrom(px.canvas), tint: 0xffffff };
+    }
+    return { tex: texFrom(im), tint: new THREE.Color(base).multiplyScalar(255 / 224) };                                  // approximate: tint the grey trim
+  }));
+}
+
+/* ---- sprite items extruded 1px thick, like the game does ---- */
+function extrudeSprite(src, tex) {
+  var W = src.width, H = src.height, s = 16 / W, px = readPixels(src);
+  if (!px) {                                          // pixels unreadable: flat double-sided card
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }));
+    m.position.set(8, 8, 8); return m;
+  }
+  var d = px.data.data, pos = [], nor = [], uv = [], idx = [];
+  function on(i, j) { return i >= 0 && j >= 0 && i < W && j < H && d[(j * W + i) * 4 + 3] > 20; }
+  function quad(c, n, u, v) {
+    var b = pos.length / 3;
+    for (var k = 0; k < 4; k++) { pos.push(c[k][0], c[k][1], c[k][2]); nor.push(n[0], n[1], n[2]); uv.push(u, v); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  function quadUV(c, n, u0, v0, u1, v1) {          // BL, BR, TR, TL with an explicit uv rect
+    var b = pos.length / 3, t = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    for (var k = 0; k < 4; k++) { pos.push(c[k][0], c[k][1], c[k][2]); nor.push(n[0], n[1], n[2]); uv.push(t[k][0], t[k][1]); }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  var zf = 8.5, zb = 7.5;
+  for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) {
+    if (!on(i, j)) continue;
+    var xa = i * s, xb = (i + 1) * s, yt = 16 - j * s, yb = yt - s;
+    var ua = i / W, ub = (i + 1) / W, vt = 1 - j / H, vb = 1 - (j + 1) / H, uc = (ua + ub) / 2, vc = (vt + vb) / 2;
+    quadUV([[xa,yb,zf],[xb,yb,zf],[xb,yt,zf],[xa,yt,zf]], [0,0,1], ua, vb, ub, vt);          // front
+    quadUV([[xb,yb,zb],[xa,yb,zb],[xa,yt,zb],[xb,yt,zb]], [0,0,-1], ua, vb, ub, vt);         // back (mirrored uv so it reads upright)
+    if (!on(i, j - 1)) quad([[xa,yt,zf],[xb,yt,zf],[xb,yt,zb],[xa,yt,zb]], [0,1,0], uc, vc);
+    if (!on(i, j + 1)) quad([[xa,yb,zb],[xb,yb,zb],[xb,yb,zf],[xa,yb,zf]], [0,-1,0], uc, vc);
+    if (!on(i - 1, j)) quad([[xa,yb,zb],[xa,yb,zf],[xa,yt,zf],[xa,yt,zb]], [-1,0,0], uc, vc);
+    if (!on(i + 1, j)) quad([[xb,yb,zf],[xb,yb,zb],[xb,yt,zb],[xb,yt,zf]], [1,0,0], uc, vc);
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
+}
+const itemTexCache = {};
+function getItemImg(name, tool, hex) {
+  return itemTexCache[name] || (itemTexCache[name] = loadImg(itemUrls(name)).then(function (im) { return im || placeholderTool(tool, hex); }));
+}
+
+/* ---- held-item placement (vanilla hand transform: arm -> hand -> item display transform) ---- */
+const K_FLIP = new THREE.Matrix4().makeScale(1, -1, -1);   // vanilla model space (y down) -> this app (y up)
+function mRot(ax, deg) { var m = new THREE.Matrix4(), a = deg * DEG; return ax === 'x' ? m.makeRotationX(a) : ax === 'y' ? m.makeRotationY(a) : m.makeRotationZ(a); }
+function mTr(x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); }
+function handheldMatrix(left) {            // thirdperson_righthand: rotation [0,-90,55], translation [0,4,0.5], scale 0.85 (mirrored for the left hand)
+  var sg = left ? -1 : 1, m = new THREE.Matrix4();
+  m.multiply(mRot('x', -90)).multiply(mRot('y', 180)).multiply(mTr(sg, 2, -10));
+  m.multiply(mTr(0, 4, 0.5)).multiply(mRot('x', 0)).multiply(mRot('y', -90 * sg)).multiply(mRot('z', 55 * sg));
+  m.multiply(new THREE.Matrix4().makeScale(0.85, 0.85, 0.85)).multiply(mTr(-8, -8, -8));
+  return new THREE.Matrix4().copy(K_FLIP).multiply(m);
+}
+
+/* ---- trident & shield (entity models) ---- */
+function buildTrident(tex) {
+  var W = tex.image.width, H = tex.image.height, g = new THREE.Group();
+  var mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
+  // [u, v, extents (x0,y0,z0,x1,y1,z1), mirror]  y up, tip at +Y
+  [[0, 6, [-0.5, -27, -0.5, 0.5, -2, 0.5]], [4, 0, [-1.5, -2, -0.5, 1.5, 0, 0.5]],
+   [4, 3, [-2.5, -1, -0.5, -1.5, 3, 0.5]], [0, 0, [-0.5, 0, -0.5, 0.5, 4, 0.5]], [4, 3, [1.5, -1, -0.5, 2.5, 3, 0.5], true]
+  ].forEach(function (b) { g.add(new THREE.Mesh(mcBox(b[0], b[1], b[2], 0, !!b[3], W, H), mat)); });
+  return g;
+}
+function buildShield(tex) {
+  var W = tex.image.width, H = tex.image.height, g = new THREE.Group();
+  var mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.1, side: THREE.DoubleSide });
+  var unit = W / 64; g.userData.unit = unit;
+  g.add(new THREE.Mesh(mcBox(0, 0, [-6, -11, 0, 6, 11, 1], 0, false, W * 64 / 64, H * 64 / 64), mat));      // plate, front faces +Z
+  g.add(new THREE.Mesh(mcBox(26, 0, [-1, -3, -6, 1, 3, 0], 0, false, W, H), mat));                           // handle
+  return g;
+}
+function customMatrix(kind, left) {
+  var sg = left ? -1 : 1, m = new THREE.Matrix4();
+  if (kind === 'trident') {
+    m.multiply(mTr(-1 * sg, -10, 2)).multiply(mRot('x', 25)).multiply(mRot('y', 0)).multiply(mTr(0, 12, 0));
+  } else {   // shield: plate in front of the forearm, face pointing forward
+    m.multiply(mTr(2 * sg, -8, 4));
+  }
+  return m;
+}
+
+function clearGroup(grp) {
+  while (grp.children.length) {
+    var ch = grp.children.pop();
+    ch.traverse(function (n) { if (n.geometry) n.geometry.dispose(); if (n.material && n.material.dispose && !n.material.userData.keep) n.material.dispose(); });
+  }
+}
+function tagPickable(srec, mesh, partKey) { mesh.userData.part = partKey; mesh.userData.sid = srec.id; instances[srec.id].partObjs[partKey].extra.push(mesh); }
+
+
+/* ---- enchantment glint (animated like the game, full strength) ---- */
+var GLINT_TIME = { value: 0 };
+function glintTick(t) { if (GLINT_TIME) GLINT_TIME.value = t * 0.5; }
+const glintTexCache = {};
+function getGlint(kind) {
+  return glintTexCache[kind] || (glintTexCache[kind] = loadImg(kind === 'armor'
+    ? ['textures/misc/enchanted_glint_armor.png', 'textures/misc/enchanted_glint_entity.png']
+    : ['textures/misc/enchanted_glint_item.png', 'textures/misc/enchanted_glint.png']).then(function (im) {
+      if (!im) return null;
+      var t = texFrom(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+    }));
+}
+function addGlint(parent, geo, mask, glintTex, scale, src) {
+  if (!mask || !glintTex) return;
+  var m = new THREE.ShaderMaterial({
+    uniforms: { uMask: { value: mask }, uGlint: { value: glintTex }, uScale: { value: scale }, uTime: GLINT_TIME },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uMask, uGlint; uniform float uScale, uTime; varying vec2 vUv;' +
+      'void main(){ if (texture2D(uMask, vUv).a < 0.1) discard;' +
+      ' float f = mod(uTime * 8.0, 110000.0) / 110000.0; float g = mod(uTime * 8.0, 30000.0) / 30000.0;' +
+      ' float c = cos(0.17453293), s = sin(0.17453293); vec2 p = vUv * uScale; p = vec2(c * p.x - s * p.y, s * p.x + c * p.y); p += vec2(-f, g);' +
+      ' gl_FragColor = vec4(texture2D(uGlint, p).rgb, 1.0); }',
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+  });
+  var mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 3;
+  if (src) { mesh.matrixAutoUpdate = src.matrixAutoUpdate; mesh.matrix.copy(src.matrix); mesh.position.copy(src.position); mesh.quaternion.copy(src.quaternion); mesh.scale.copy(src.scale); }
+  parent.add(mesh);
+}
+
+async function rebuildEquipment(srec) {      // rebuilds one stand's armor/hand items (default: the active stand)
+  srec = srec || activeRec();
+  var inst = instances[srec.id], po = inst.partObjs;
+  var token = ++inst.equipToken, e = srec.equipment, jobs = [];
+  PARTS.forEach(function (p) { po[p.key].extra = []; });
+  var plan = { armor: [], trim: [], hands: [] }, gA = null, gI = null;
+  if (e.glint) { gA = await getGlint('armor'); gI = await getGlint('item'); }
+
+  if (e.armor) {
+    var mat = e.armor;
+    for (var b = 0; b < ARMOR_BOXES.length; b++) {
+      var bx = ARMOR_BOXES[b];
+      var tex = await getArmorTex(mat, bx.layer);
+      var ov = mat === 'leather' ? await getOverlayTex(bx.layer) : null;
+      var trim = e.trim ? await getTrimTex(e.trim, bx.layer, e.color, mat) : null;
+      plan.armor.push({ bx: bx, tex: tex, ov: ov, trim: trim });
+    }
+  }
+  var skullImg = e.skull ? await ViewportTools.loadSkin(e.skull.src) : null;
+  if (srec === activeRec()) $('#skullStatus').textContent = !e.skull ? '' : skullImg ? (e.skull.label || 'Skin loaded') : 'Could not load that skin (offline, bad name, or the host blocks cross-site images). Try "Upload skin".';
+  var handsWanted = [['main', 'RightArm', false], ['off', 'LeftArm', true]];
+  for (var h = 0; h < handsWanted.length; h++) {
+    var it = e[handsWanted[h][0]];
+    if (!it) continue;
+    var rec = { part: handsWanted[h][1], left: handsWanted[h][2], it: it };
+    if (it.type === 'trident') rec.tex = texFrom(await loadImg(TRIDENT_URLS) || placeholderPlain(32, 32, 0x2fa8a0));
+    else if (it.type === 'shield') rec.tex = texFrom(await loadImg(SHIELD_URLS) || placeholderPlain(64, 64, 0x8b6a3a));
+    else {
+      var name, hex = 0xdddddd, tool = it.type;
+      if (it.type === 'mace') name = 'mace';
+      else { var tm = TOOL_MATS.filter(function (m2) { return m2.id === it.mat; })[0]; name = tm.item + '_' + it.type; hex = tm.hex; }
+      rec.src = await getItemImg(name, tool, hex); rec.tex = texFrom(rec.src);
+    }
+    plan.hands.push(rec);
+  }
+  if (token !== inst.equipToken || !instances[srec.id]) return;   // superseded by a newer request, or the stand was deleted
+
+  PARTS.forEach(function (p) { clearGroup(po[p.key].armorGroup); clearGroup(po[p.key].itemGroup); });
+
+  plan.armor.forEach(function (a) {
+    if (skullImg && a.bx.slot === 'head') return;          // a player head replaces the helmet
+    var bx = a.bx, grp = po[bx.part].armorGroup, W = a.tex.image.width, H = a.tex.image.height;
+    var geo = mcBox(bx.u, bx.v, bx.ext, bx.inf, !!bx.mirror, W, H);
+    var m = new THREE.MeshLambertMaterial({ map: a.tex, alphaTest: 0.1, side: THREE.DoubleSide });
+    m.userData.keep = false;
+    if (e.armor === 'leather') m.color.setHex(ARMOR_HEX.leather);
+    var mesh = new THREE.Mesh(geo, m); grp.add(mesh); tagPickable(srec, mesh, bx.part);
+    var glintLater = gA ? function () { addGlint(grp, geo, a.tex, gA, 0.16); } : null;
+    if (a.ov) {
+      var om = new THREE.MeshLambertMaterial({ map: a.ov, alphaTest: 0.1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      var omesh = new THREE.Mesh(geo.clone(), om); grp.add(omesh);
+    }
+    if (a.trim) {
+      var tm2 = new THREE.MeshLambertMaterial({ map: a.trim.tex, color: a.trim.tint, alphaTest: 0.1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      var tmesh = new THREE.Mesh(geo.clone(), tm2); tmesh.renderOrder = 2; grp.add(tmesh);
+    }
+    if (glintLater) glintLater();
+  });
+
+  if (skullImg) { var sk = ViewportTools.buildSkullGroup(skullImg); po.Head.armorGroup.add(sk); tagPickable(srec, sk.userData.base, 'Head'); }
+
+  plan.hands.forEach(function (r) {
+    var grp = po[r.part].itemGroup, node;
+    if (r.it.type === 'trident') { node = buildTrident(r.tex); node.matrixAutoUpdate = false; node.matrix.copy(customMatrix('trident', r.left)); }
+    else if (r.it.type === 'shield') { node = buildShield(r.tex); node.matrixAutoUpdate = false; node.matrix.copy(customMatrix('shield', r.left)); }
+    else { node = extrudeSprite(r.src, r.tex); node.matrixAutoUpdate = false; node.matrix.copy(handheldMatrix(r.left)); }
+    grp.add(node); node.traverse(function (n) { if (n.isMesh) tagPickable(srec, n, r.part); });
+    if (gI) { var gm = []; node.traverse(function (n) { if (n.isMesh) gm.push(n); }); gm.forEach(function (n) { var par = n.parent || grp; addGlint(par, n.geometry, n.material.map, gI, 8, n); }); }
+  });
+  applyPose(srec);
+  updateTexStatus();
+}
+
+function updateTexStatus() {
+  var names = Object.keys(missingTex).filter(function (u) { return missingTex[u]; });
+  var el = $('#texStatus'); if (!el) return;
+  el.classList.toggle('hidden', !names.length);
+  el.textContent = names.length ? 'Placeholder used for ' + names.length + ' missing texture' + (names.length > 1 ? 's' : '') + ': ' +
+    names.slice(0, 3).map(function (n) { return n.replace(/^textures\//, ''); }).join(', ') + (names.length > 3 ? ', \u2026' : '') : '';
+}
+
+/* ---- equipment UI ---- */
+var activeHand = 'main', toolOpen = null, openDD = null;
+const OPT_CLS = 'rounded-md border px-2 py-1.5 text-left text-sm transition ';
+const IC = 'textures/icons/', BARRIER = IC + 'barrier.png';
+function optCls(sel) { return OPT_CLS + (sel ? 'border-amber-400 bg-amber-400/15 text-amber-200' : 'border-slate-700 text-slate-200 hover:bg-slate-800'); }
+function iconSrc(p) { return (window.TEXDATA && window.TEXDATA[p]) || p; }
+function iconHtml(p) { return '<img src="' + iconSrc(p) + '" alt="" class="h-5 w-5 shrink-0 object-contain" style="image-rendering:pixelated">'; }
+function mkBtn(text, sel, fn, extra, icon) {
+  var b = document.createElement('button');
+  b.className = optCls(sel) + (extra || '') + (icon ? ' flex items-center gap-2' : '');
+  b.innerHTML = (icon ? iconHtml(icon) : '') + '<span class="min-w-0 flex-1">' + text + '</span>';
+  b.addEventListener('click', fn); return b;
+}
+function labelOf(list, id) { var f = list.filter(function (x) { return x.id === id; })[0]; return f ? f.label : null; }
+function toolLabel(it) {
+  if (!it) return 'empty';
+  var t = TOOL_TYPES.filter(function (x) { return x.id === it.type; })[0].label;
+  return (it.mat ? labelOf(TOOL_MATS, it.mat) + ' ' : '') + t;
+}
+function toolIcon(t) { return t.mats ? 'textures/item/iron_' + t.id + '.png' : t.id === 'mace' ? 'textures/item/mace.png' : IC + t.id + '.png'; }
+function setEquip(fn) { fn(state.equip); syncEquipUI(); rebuildEquipment(); syncUI(); }
+
+const DDS = [
+  { id: 'armor', label: 'Armor', icon: IC + 'armor_iron.png', value: function () { return labelOf(ARMOR_MATS, state.equip.armor); }, render: function (p) {
+      var g = document.createElement('div'); g.className = 'grid grid-cols-2 gap-1.5';
+      ARMOR_MATS.forEach(function (m) { g.appendChild(mkBtn(m.label, state.equip.armor === m.id, function () { setEquip(function (e) { e.armor = m.id; }); }, '', IC + 'armor_' + m.id + '.png')); });
+      g.appendChild(mkBtn('No armor', !state.equip.armor, function () { setEquip(function (e) { e.armor = null; }); }, ' text-slate-400', BARRIER));
+      p.appendChild(g);
+      var n = document.createElement('p'); n.className = 'mt-2 text-[11px] text-slate-500'; n.textContent = 'Click a material to put on the full set (helmet, chestplate, leggings, boots).'; p.appendChild(n);
+  } },
+  { id: 'tools', label: 'Tools', icon: 'textures/item/iron_sword.png', value: function () { var e = state.equip, n = (e.main ? 1 : 0) + (e.off ? 1 : 0); return n ? n + ' held' : null; }, render: function (p) {
+      var hands = document.createElement('div'); hands.className = 'mb-2 grid grid-cols-2 gap-1.5';
+      [['main', 'Right hand'], ['off', 'Left hand']].forEach(function (h) {
+        hands.appendChild(mkBtn(h[1] + '<div class="text-[10px] font-normal opacity-70">' + toolLabel(state.equip[h[0]]) + '</div>', activeHand === h[0], function () { activeHand = h[0]; syncEquipUI(); }));
+      });
+      p.appendChild(hands);
+      TOOL_TYPES.forEach(function (t) {
+        var cur = state.equip[activeHand], isCur = cur && cur.type === t.id;
+        if (t.mats) {
+          p.appendChild(mkBtn(t.label + '<span class="float-right opacity-60">' + (toolOpen === t.id ? '\u25BE' : '\u25B8') + '</span>', isCur, function () { toolOpen = toolOpen === t.id ? null : t.id; syncEquipUI(); }, ' mt-1 w-full', toolIcon(t)));
+          if (toolOpen === t.id) {
+            var sub = document.createElement('div'); sub.className = 'mt-1 ml-3 grid grid-cols-2 gap-1.5 border-l border-slate-800 pl-2';
+            TOOL_MATS.forEach(function (m) {
+              sub.appendChild(mkBtn(m.label, isCur && cur.mat === m.id, function () { setEquip(function (e) { e[activeHand] = { type: t.id, mat: m.id }; }); }, '', 'textures/item/' + m.item + '_' + t.id + '.png'));
+            });
+            p.appendChild(sub);
+          }
+        } else {
+          p.appendChild(mkBtn(t.label, isCur, function () {
+            if (t.id === 'shield') activeHand = 'off';
+            setEquip(function (e) { e[activeHand] = { type: t.id }; });
+          }, ' mt-1 w-full', toolIcon(t)));
+        }
+      });
+      p.appendChild(mkBtn('Empty ' + (activeHand === 'main' ? 'right' : 'left') + ' hand', !state.equip[activeHand], function () { setEquip(function (e) { e[activeHand] = null; }); }, ' mt-1 w-full text-slate-400', BARRIER));
+  } },
+  { id: 'trim', label: 'Trim', icon: IC + 'trim_coast.png', value: function () { return labelOf(TRIM_PATTERNS, state.equip.trim); }, render: function (p) {
+      var g = document.createElement('div'); g.className = 'grid grid-cols-2 gap-1.5';
+      TRIM_PATTERNS.forEach(function (t) {
+        g.appendChild(mkBtn(t.label, state.equip.trim === t.id, function () {
+          setEquip(function (e) { e.trim = t.id; });
+          if (!state.equip.armor) toast('Put on an armor set to see the trim');
+        }, '', IC + 'trim_' + t.id + '.png'));
+      });
+      p.appendChild(g);
+      p.appendChild(mkBtn('No trim', !state.equip.trim, function () { setEquip(function (e) { e.trim = null; }); }, ' mt-1.5 w-full text-slate-400', BARRIER));
+      var n = document.createElement('p'); n.className = 'mt-2 text-[11px] text-slate-500'; n.textContent = 'Applied to every armor piece. Pick its color with the Color button.'; p.appendChild(n);
+  } },
+  { id: 'color', label: 'Color', icon: IC + 'color_lapis.png', value: function () { return state.equip.trim ? labelOf(TRIM_COLORS, state.equip.color) : null; }, render: function (p) {
+      var g = document.createElement('div'); g.className = 'grid grid-cols-1 gap-1.5';
+      TRIM_COLORS.forEach(function (c) {
+        g.appendChild(mkBtn(c.label, state.equip.color === c.id, function () { setEquip(function (e) { e.color = c.id; }); }, '', IC + 'color_' + c.id + '.png'));
+      });
+      p.appendChild(g);
+      var n = document.createElement('p'); n.className = 'mt-2 text-[11px] text-slate-500'; n.textContent = 'One trim material at a time, shared by all pieces.'; p.appendChild(n);
+  } }
+];
+DDS.forEach(function (d) {
+  d.btn = document.createElement('button');
+  d.btn.addEventListener('click', function () { openDD = openDD === d.id ? null : d.id; syncEquipUI(); });
+  $('#equipBtns').appendChild(d.btn);
+  d.panel = document.createElement('div'); $('#equipPanels').appendChild(d.panel);
+});
+var enchantBtn = document.createElement('button'), clearBtn = document.createElement('button');
+enchantBtn.addEventListener('click', function () { setEquip(function (e) { e.glint = !e.glint; }); });
+clearBtn.addEventListener('click', function () { toolOpen = null; setEquip(function (e) { e.armor = null; e.trim = null; e.main = null; e.off = null; e.glint = false; e.skull = null; }); });
+$('#equipActions').appendChild(enchantBtn); $('#equipActions').appendChild(clearBtn);
+function syncEquipUI() {
+  DDS.forEach(function (d) {
+    var open = openDD === d.id, val = d.value();
+    d.btn.className = 'flex items-center justify-between gap-1 rounded-lg border px-3 py-2 text-sm font-medium transition ' +
+      (open ? 'border-amber-400 bg-amber-400/15 text-amber-200' : 'border-slate-700 text-slate-100 hover:bg-slate-800');
+    d.btn.innerHTML = '<span class="flex min-w-0 items-center gap-2">' + iconHtml(d.icon) + '<span class="truncate">' + d.label + (val ? '<span class="ml-1 text-[11px] font-normal opacity-70">' + val + '</span>' : '') + '</span></span><span class="opacity-60">' + (open ? '\u25B4' : '\u25BE') + '</span>';
+    d.panel.className = open ? 'mt-2 rounded-lg border border-slate-800 bg-slate-950 p-2' : 'hidden';
+    d.panel.innerHTML = '';
+    if (open) d.render(d.panel);
+  });
+  var e = state.equip, parts = [];
+  enchantBtn.className = 'flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition ' + (e.glint ? 'border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-200' : 'border-slate-700 text-slate-100 hover:bg-slate-800');
+  enchantBtn.innerHTML = iconHtml(IC + 'enchanted_book.png') + '<span>Enchant' + (e.glint ? '<span class="ml-1 text-[11px] font-normal opacity-70">on</span>' : '') + '</span>';
+  clearBtn.className = 'flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-800';
+  clearBtn.innerHTML = iconHtml(BARRIER) + '<span>Clear all</span>';
+  if (e.armor) parts.push(labelOf(ARMOR_MATS, e.armor) + ' armor' + (e.trim ? ' + ' + labelOf(TRIM_PATTERNS, e.trim) + ' trim (' + labelOf(TRIM_COLORS, e.color) + ')' : ''));
+  if (e.main) parts.push('Right: ' + toolLabel(e.main));
+  if (e.off) parts.push('Left: ' + toolLabel(e.off));
+  if (e.skull) parts.push('Player head');
+  if (e.glint) parts.push('Enchanted');
+  if (document.activeElement !== $('#skullInput')) $('#skullInput').value = e.skull && !/^data:/.test(e.skull.src) ? e.skull.src : '';
+  $('#equipSummary').textContent = parts.join('  \u00B7  ');
+  if (window.scheduleHashHook) window.scheduleHashHook();
+}
+syncEquipUI();
+
+/* ---- inverted mouse ---- */
+var invertStartY = 0, invertOrbit = false;
+viewportEl.addEventListener('pointerdown', function (e) {
+  if (e.button === 0 || e.button === 2) { invertStartY = e.clientY; invertOrbit = !drag; }
+}, false);
+window.addEventListener('pointermove', function (e) {
+  if (!state.invert || e._inv || drag || !invertOrbit || !(e.buttons & 3)) return;
+  e.stopImmediatePropagation();
+  var ev = new PointerEvent('pointermove', { pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, bubbles: true, cancelable: true,
+    clientX: e.clientX, clientY: 2 * invertStartY - e.clientY, screenX: e.screenX, screenY: e.screenY, buttons: e.buttons, button: e.button, view: window });
+  ev._inv = true; e.target.dispatchEvent(ev);
+}, true);
+window.addEventListener('pointerup', function () { invertOrbit = false; });
+try { state.invert = localStorage.getItem('armorStandStudio.invert') === '1'; } catch (er) {}
+(function () {
+  var row = document.createElement('label');
+  row.className = 'flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-slate-800/60';
+  row.innerHTML = '<span><span class="block text-sm font-medium text-slate-100">Inverted mouse</span><code class="text-[11px] text-slate-400">flips vertical drag (orbit + posing)</code></span>' +
+    '<span class="relative inline-flex"><input type="checkbox" class="peer sr-only" id="invertMouse">' +
+    '<span class="block h-6 w-11 rounded-full bg-slate-600 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300"></span>' +
+    '<span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></span></span>';
+  $('#options').appendChild(row);
+  var cb = row.querySelector('input'); cb.checked = state.invert;
+  cb.addEventListener('change', function () { state.invert = cb.checked; try { localStorage.setItem('armorStandStudio.invert', cb.checked ? '1' : '0'); } catch (er) {} });
+})();
+
+/* ---------------------------------------------------------------------------
+ * Scene manager: several stands in one workspace + .mcfunction export
+ * ------------------------------------------------------------------------- */
+function cloneJSON(o) { return JSON.parse(JSON.stringify(o)); }
+
+function activateStand(id) {
+  var rec = standById(id); if (!rec) return;
+  state.activeId = id;
+  state.opts = rec.opts; state.pose = rec.pose; state.equip = rec.equipment;     // editors now work on this stand
+  bindInstance(instances[id]);
+  if (PART_BY_KEY[state.selected].arm && !state.opts.showArms) state.selected = 'Head';
+  select(state.selected);                                                        // moves the axes gizmo, highlights, syncUI
+  syncEquipUI(); renderScene();
+}
+function addStand(name, offset, source) {
+  endPreview();
+  var rec = newStand(name, offset);
+  if (source) { rec.opts = cloneJSON(source.opts); rec.pose = cloneJSON(source.pose); rec.equipment = cloneJSON(source.equipment); rec.keyframes = cloneJSON(source.keyframes || []); rec.custom = cloneJSON(source.custom); rec.tagText = source.tagText; }
+  var at = source ? state.stands.indexOf(source) + 1 : state.stands.length;       // duplicates sit right after their original
+  state.stands.splice(at, 0, rec);
+  buildInstance(rec); applyPose(rec); applyOptions(rec);
+  rebuildEquipment(rec);
+  activateStand(rec.id);
+  return rec;
+}
+function nextFreeOffset(rec) { return [rec.offset[0] + 1, rec.offset[1], rec.offset[2]]; }   // one block east of the given stand
+function deleteStand(id) {
+  endPreview();
+  if (state.stands.length < 2) { toast('A scene needs at least one stand'); return; }
+  var i = state.stands.indexOf(standById(id)), wasActive = id === state.activeId;
+  destroyInstance(id); state.stands.splice(i, 1);
+  if (wasActive) activateStand(state.stands[Math.min(i, state.stands.length - 1)].id); else { refreshHighlights(); renderScene(); syncUI(); }
+}
+function moveStand(id, dir) {
+  var i = state.stands.indexOf(standById(id)), j = i + dir;
+  if (j < 0 || j >= state.stands.length) return;
+  var t = state.stands[i]; state.stands[i] = state.stands[j]; state.stands[j] = t;
+  renderScene(); syncUI();
+}
+
+/* ---- scene panel ---- */
+function renderScene() {
+  var list = $('#standList'); list.innerHTML = '';
+  state.stands.forEach(function (rec, i) {
+    var on = rec.id === state.activeId, row = document.createElement('div');
+    row.className = 'flex items-center gap-1 rounded-md border px-2 py-1 ' + (on ? 'border-amber-400 bg-amber-400/10' : 'border-slate-800 bg-slate-950');
+    function btn(txt, title, fn, dis) {
+      var b = document.createElement('button'); b.textContent = txt; b.title = title; b.disabled = !!dis;
+      b.className = 'rounded px-1.5 py-0.5 text-xs ' + (dis ? 'text-slate-700' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100');
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); }); return b;
+    }
+    var pick = document.createElement('button');
+    pick.className = 'min-w-0 flex-1 truncate text-left text-sm ' + (on ? 'text-amber-200' : 'text-slate-200 hover:text-white');
+    pick.innerHTML = '<span class="mr-1.5 text-[11px] text-slate-500">' + (i + 1) + '</span>';
+    pick.appendChild(document.createTextNode(rec.name));
+    pick.addEventListener('click', function () { activateStand(rec.id); });
+    row.appendChild(pick);
+    row.appendChild(btn('\u25B2', 'Move up (export order)', function () { moveStand(rec.id, -1); }, i === 0));
+    row.appendChild(btn('\u25BC', 'Move down (export order)', function () { moveStand(rec.id, 1); }, i === state.stands.length - 1));
+    row.appendChild(btn('\u29C9', 'Duplicate', function () { var o = nextFreeOffset(rec); addStand(rec.name + ' copy', o, rec); }));
+    row.appendChild(btn('\u2715', 'Delete', function () { deleteStand(rec.id); }, state.stands.length < 2));
+    list.appendChild(row);
+  });
+  renderKeyframes();
+  $('#standCount').textContent = state.stands.length + (state.stands.length === 1 ? ' stand' : ' stands');
+  syncSceneInputs();
+}
+function syncCustomInputs() {
+  var rec = activeRec(), same = $('#customName').dataset.sid === rec.id;
+  if (!same || document.activeElement !== $('#customName')) $('#customName').value = rec.custom.name;
+  if (!same || document.activeElement !== $('#standTags')) $('#standTags').value = rec.tagText;
+  $('#customName').dataset.sid = rec.id;
+  $('#nameColor').value = rec.custom.color; $('#nameVisible').checked = rec.custom.visible;
+  var p = parseTags(rec.tagText), group = sanitizeTag($('#groupTag').value), own = [group, group + '_' + (state.stands.indexOf(rec) + 1)];
+  var reserved = p.tags.filter(function (t) { return isReservedTag(t, group) && own.indexOf(t) < 0; });
+  var msg = p.bad.length ? 'Not allowed: ' + p.bad.join(' | ') + '. Use letters, numbers, _ - . + only. No tags are exported until this is fixed.'
+    : reserved.length ? reserved.join(', ') + ': reserved for the function export, so left out of the .mcfunction.' : '';
+  $('#tagMsg').textContent = msg; $('#tagMsg').classList.toggle('hidden', !msg);
+}
+[''].concat(NAME_COLORS).forEach(function (c) { $('#nameColor').appendChild(new Option(c ? c.replace(/_/g, ' ') : 'default', c)); });
+$('#customName').addEventListener('input', function (e) { activeRec().custom.name = e.target.value.slice(0, 64); syncUI(); });
+$('#nameColor').addEventListener('change', function (e) { activeRec().custom.color = e.target.value; syncUI(); });
+$('#nameVisible').addEventListener('change', function (e) { activeRec().custom.visible = e.target.checked; syncUI(); });
+$('#standTags').addEventListener('input', function (e) { activeRec().tagText = e.target.value; syncUI(); });
+$('#standTags').addEventListener('change', function (e) {      // tidy duplicates once typing is finished
+  var rec = activeRec(), p = parseTags(e.target.value);
+  if (!p.bad.length) { rec.tagText = p.tags.join(', '); e.target.value = rec.tagText; syncUI(); }
+});
+$('#groupTag').addEventListener('input', syncCustomInputs);
+function syncSceneInputs() {
+  var rec = activeRec();
+  syncCustomInputs();
+  if (document.activeElement !== $('#standName')) $('#standName').value = rec.name;
+  ['X', 'Y', 'Z'].forEach(function (a, i) {
+    var el = $('#off' + a); if (document.activeElement !== el) el.value = rec.offset[i];
+  });
+}
+$('#addStand').addEventListener('click', function () { var a = activeRec(); addStand(null, nextFreeOffset(a)); });
+$('#standName').addEventListener('input', function (e) {
+  var rec = activeRec(); rec.name = e.target.value.slice(0, 60) || 'Stand';
+  renderScene(); updateFnPreview();
+});
+['X', 'Y', 'Z'].forEach(function (a, i) {
+  $('#off' + a).addEventListener('input', function (e) {
+    var v = parseFloat(e.target.value); if (!isFinite(v)) return;
+    activeRec().offset[i] = Math.max(-512, Math.min(512, v));
+    applyOptions(); updateFnPreview();
+  });
+  $('#off' + a).addEventListener('change', syncSceneInputs);
+});
+
+/* ---- .mcfunction compiler ---- */
+function sanitizeTag(t) { t = String(t || '').trim().replace(/[^A-Za-z0-9_.+\-]/g, '_'); return t || 'statue_group'; }
+function relCoord(n) { var r = Math.round(n * 1000) / 1000; return r === 0 ? '~' : '~' + r; }       // 0 -> "~", 1.5 -> "~1.5"
+function itemId(it) {
+  if (it.type === 'trident' || it.type === 'mace' || it.type === 'shield') return it.type;
+  return TOOL_MATS.filter(function (m) { return m.id === it.mat; })[0].item + '_' + it.type;
+}
+function toAscEquipment(e) {
+  var eq = {};
+  if (e.armor) {
+    var m = ARMOR_MATS.filter(function (x) { return x.id === e.armor; })[0];
+    SLOT_KEYS.forEach(function (slot, i) {
+      var st = { id: m.item + '_' + ARMOR_PIECES[i] };
+      if (e.trim) st.trim = { pattern: e.trim, material: e.color };
+      eq[slot] = st;
+    });
+  }
+  var sk = e.skull && PoseTools.parseHeadSource(e.skull.src);
+  if (sk && sk.kind !== 'dataurl') eq.head = { id: 'player_head', profile: sk.kind === 'username' ? { kind: 'username', name: sk.name }
+    : { kind: 'texture', value: sk.kind === 'base64' ? sk.value : PoseTools.textureProperty(sk.url) } };   // uploaded PNGs cannot be written into a command
+  if (e.main) eq.mainhand = { id: itemId(e.main) };
+  if (e.off) eq.offhand = { id: itemId(e.off) };
+  return eq;
+}
+function isReservedTag(t, group) { return t === group || (t.indexOf(group + '_') === 0 && /^\d+$/.test(t.slice(group.length + 1))); }
+function groupTags(rec, index, group) {
+  return [group, group + '_' + (index + 1)].concat(parseTags(rec.tagText).tags.filter(function (t) { return !isReservedTag(t, group); }));
+}
+function toAscState(rec, index, group, withEquipment) {
+  var o = rec.opts, pose = {};
+  CMD_ORDER.forEach(function (k) { pose[k] = rec.pose[k].slice(); });
+  var st = {
+    position: [relCoord(rec.offset[0]), relCoord(rec.offset[1]), relCoord(rec.offset[2])],   // ~dx ~dy ~dz from the function's origin
+    showArms: o.showArms, noBasePlate: !o.baseplate, invisible: o.invisible, small: o.small, noGravity: o.noGravity, disabledSlots: o.disabledSlots,
+    rotation: o.rotation,
+    tags: groupTags(rec, index, group),                       // shared group tag + a per-part tag + the user's tags
+    pose: pose
+  };
+  var c = rec.custom;
+  if (c.name.trim()) {                                        // empty name => no CustomName / visibility at all
+    st.customName = c.color ? { text: c.name, color: c.color } : { text: c.name };
+    st.customNameVisible = c.visible;
+  }
+  if (withEquipment) st.equipment = toAscEquipment(rec.equipment);
+  return st;
+}
+function exportSettings() {
+  return { group: sanitizeTag($('#groupTag').value), version: $('#mcVer').value, equipment: $('#incEquip').checked };
+}
+function buildMcfunction() {
+  var cfg = exportSettings(), n = state.stands.length, lines = [
+    '# Generated by TREDT StandCraft Studios',
+    '# ' + n + ' armor stand' + (n === 1 ? '' : 's') + ' | group tag: ' + cfg.group + ' | Minecraft ' + cfg.version,
+    '# Run it where the statue origin should be: ~ ~ ~ is the centre of the studio grid.',
+    '#',
+    '# Remove the whole group:  kill @e[tag=' + cfg.group + ']',
+    '# Move the whole group:    tp @e[tag=' + cfg.group + '] ~ ~1 ~',
+    ''
+  ];
+  state.stands.forEach(function (rec, i) {
+    lines.push('# Part ' + (i + 1) + ': ' + rec.name.replace(/[\r\n]+/g, ' '));
+    lines.push(ASC.generateCommand(toAscState(rec, i, cfg.group, cfg.equipment), cfg.version,
+      { leadingSlash: false, includeEquipment: cfg.equipment, fullPose: state.full }));
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+function fnFileName() { return exportSettings().group.toLowerCase().replace(/[^a-z0-9_.\-]/g, '_') + '.mcfunction'; }
+window.updateFnPreviewHook = function () { updateFnPreview(); };
+function updateFnPreview() {
+  var text = buildMcfunction(), pre = $('#fnPreview');
+  pre.textContent = text; $('#fnName').textContent = fnFileName();
+}
+
+/* ---- download handler ---- */
+function downloadText(filename, text) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+}
+$('#downloadFn').addEventListener('click', function () {
+  downloadText(fnFileName(), buildMcfunction());
+  toast('Saved ' + fnFileName() + ' (put it in a datapack\u2019s data/<namespace>/function/ folder)');
+});
+$('#copyFn').addEventListener('click', function () {
+  var text = buildMcfunction();
+  if (hasPy()) { window.pywebview.api.copy_text(text); toast('Function copied'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Function copied'); }, function () { fallbackCopy(text); toast('Function copied'); });
+  else { fallbackCopy(text); toast('Function copied'); }
+});
+$('#mcVerTop').addEventListener('change', function (e) { $('#mcVer').value = e.target.value; syncUI(); });
+$('#mcVer').addEventListener('change', syncUI);
+['groupTag', 'mcVer', 'incEquip'].forEach(function (id) { $('#' + id).addEventListener('input', updateFnPreview); $('#' + id).addEventListener('change', updateFnPreview); });
+
+/* ---------------------------------------------------------------------------
+ * Studio viewport extras: gizmo options, pose mirroring, player heads, keyframe animation
+ * ------------------------------------------------------------------------- */
+function addToggle(label, desc, key, storage, onChange) {
+  var row = document.createElement('label');
+  row.className = 'flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-slate-800/60';
+  row.innerHTML = '<span><span class="block text-sm font-medium text-slate-100">' + label + '</span><code class="text-[11px] text-slate-400">' + desc + '</code></span>' +
+    '<span class="relative inline-flex"><input type="checkbox" class="peer sr-only">' +
+    '<span class="block h-6 w-11 rounded-full bg-slate-600 transition peer-checked:bg-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300"></span>' +
+    '<span class="pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5"></span></span>';
+  $('#options').appendChild(row);
+  var cb = row.querySelector('input');
+  try { var v = localStorage.getItem(storage); if (v !== null) state[key] = v === '1'; } catch (er) {}
+  cb.checked = state[key];
+  cb.addEventListener('change', function () { state[key] = cb.checked; try { localStorage.setItem(storage, cb.checked ? '1' : '0'); } catch (er) {} if (onChange) onChange(); });
+  if (onChange) onChange();
+}
+addToggle('Rotation gizmo', 'rings on the selected limb', 'gizmo', 'armorStandStudio.gizmo', function () { gizmo.enabled = state.gizmo; gizmo.update(); });
+addToggle('Drag limbs directly', 'grab a limb to rotate it', 'directDrag', 'armorStandStudio.directDrag');
+
+/* ---- pose mirroring ---- */
+function mirrorActive(dir) {
+  var m = PoseTools.mirrorPose(state.pose, dir);
+  Object.keys(m).forEach(function (k) { state.pose[k] = m[k]; });
+  changed(); toast(dir === 'L_TO_R' ? 'Left arm & leg copied to the right' : 'Right arm & leg copied to the left');
+}
+$('#mirrorLR').addEventListener('click', function () { mirrorActive('L_TO_R'); });
+$('#mirrorRL').addEventListener('click', function () { mirrorActive('R_TO_L'); });
+
+/* ---- player head ---- */
+function skullInfo() { var s = state.equip.skull; return s ? PoseTools.parseHeadSource(s.src) : null; }
+$('#skullApply').addEventListener('click', function () {
+  var v = $('#skullInput').value.trim();
+  if (!PoseTools.parseHeadSource(v)) { toast('Enter a username, skin URL or base64 texture'); return; }
+  setEquip(function (e) { e.skull = { src: v }; });
+});
+$('#skullInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#skullApply').click(); });
+$('#skullClear').addEventListener('click', function () { setEquip(function (e) { e.skull = null; }); });
+$('#skullUpload').addEventListener('click', function () { $('#skullFile').click(); });
+$('#skullFile').addEventListener('change', function (e) {
+  var f = e.target.files[0]; if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function () { setEquip(function (eq) { eq.skull = { src: String(fr.result), label: f.name }; }); };
+  fr.readAsDataURL(f); e.target.value = '';
+});
+
+/* ---- keyframe animation (preview + datapack export) ---- */
+var anim = { preview: false, playing: false, tick: 0, backup: null };
+function maxAnimTick() { var m = 0; state.stands.forEach(function (r) { r.keyframes.forEach(function (k) { m = Math.max(m, k.tick); }); }); return m; }
+function secs(t) { return (t / 20).toFixed(2).replace(/\.?0+$/, '') + ' s'; }
+
+function setKeyframe(rec, tick, pose) {
+  rec.keyframes = rec.keyframes.filter(function (k) { return k.tick !== tick; });
+  rec.keyframes.push({ tick: tick, pose: PoseTools.clonePose(pose) });
+  rec.keyframes = PoseTools.sortKeyframes(rec.keyframes);
+}
+function beginPreview() {
+  if (anim.preview) return;
+  anim.backup = {}; state.stands.forEach(function (r) { anim.backup[r.id] = PoseTools.clonePose(r.pose); });
+  anim.preview = true; syncAnimUI();
+}
+function endPreview() {
+  if (!anim.preview) return;
+  anim.playing = false; anim.preview = false;
+  state.stands.forEach(function (r) {
+    var b = anim.backup[r.id]; if (!b) return;
+    Object.keys(b).forEach(function (k) { r.pose[k] = b[k]; }); applyPose(r);
+  });
+  anim.backup = null; syncUI(); syncAnimUI();
+}
+function applyAnimTick(tk) {
+  state.stands.forEach(function (r) {
+    if (!r.keyframes.length) return;
+    var p = PoseTools.samplePose(r.keyframes, tk);
+    Object.keys(p).forEach(function (k) { r.pose[k] = p[k]; }); applyPose(r);
+  });
+  syncUI(); syncAnimUI();
+}
+window.animFrameHook = function (dtMs) {
+  if (!anim.playing) return;
+  var m = maxAnimTick();
+  anim.tick += dtMs * 0.02;                                 // 20 ticks per second
+  if (anim.tick > m) { if ($('#animLoop').checked && m > 0) anim.tick = anim.tick % m; else { anim.tick = m; anim.playing = false; } }
+  applyAnimTick(anim.tick);
+};
+
+function renderKeyframes() {
+  var rec = activeRec(), list = $('#kfList'); list.innerHTML = '';
+  $('#kfOwner').textContent = rec.name;
+  if (!rec.keyframes.length) list.innerHTML = '<p class="text-[11px] text-slate-500">No keyframes yet. Pose the stand, pick a tick and press &ldquo;Add keyframe&rdquo;.</p>';
+  rec.keyframes.forEach(function (k) {
+    var row = document.createElement('div');
+    row.className = 'flex items-center gap-1 rounded-md border border-slate-800 bg-slate-950 px-2 py-1';
+    var tick = document.createElement('input');
+    tick.type = 'number'; tick.min = 0; tick.step = 1; tick.value = k.tick;
+    tick.className = 'w-16 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-right text-sm text-slate-100';
+    tick.addEventListener('change', function () {
+      var t = Math.max(0, Math.round(parseFloat(tick.value) || 0)); k.tick = t;
+      rec.keyframes = PoseTools.sortKeyframes(rec.keyframes.filter(function (o) { return o === k || o.tick !== t; })); renderKeyframes(); syncAnimUI();
+    });
+    var lab = document.createElement('span'); lab.className = 'flex-1 truncate text-[11px] text-slate-500'; lab.textContent = 'tick \u00B7 ' + secs(k.tick);
+    function btn(t, title, fn) { var b = document.createElement('button'); b.textContent = t; b.title = title; b.className = 'rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100'; b.addEventListener('click', fn); return b; }
+    row.appendChild(tick); row.appendChild(lab);
+    row.appendChild(btn('Go', 'Apply this keyframe\u2019s pose to the stand', function () {
+      endPreview(); Object.keys(k.pose).forEach(function (key) { rec.pose[key] = k.pose[key].slice(); }); changed(); }));
+    row.appendChild(btn('Set', 'Overwrite this keyframe with the current pose', function () { endPreview(); k.pose = PoseTools.clonePose(rec.pose); toast('Keyframe updated'); }));
+    row.appendChild(btn('\u2715', 'Delete keyframe', function () { rec.keyframes = rec.keyframes.filter(function (o) { return o !== k; }); renderKeyframes(); syncAnimUI(); }));
+    list.appendChild(row);
+  });
+  var last = rec.keyframes.length ? rec.keyframes[rec.keyframes.length - 1].tick : -10;
+  if (document.activeElement !== $('#kfTick')) $('#kfTick').value = last + 10;
+  syncAnimUI();
+}
+function syncAnimUI() {
+  var m = maxAnimTick();
+  $('#animScrub').max = Math.max(m, 1); $('#animScrub').value = Math.round(anim.tick);
+  $('#animLabel').textContent = 'tick ' + Math.round(anim.tick) + ' / ' + m + '  (' + secs(anim.tick) + ')';
+  $('#animPlay').textContent = anim.playing ? '\u275A\u275A Pause' : '\u25B6 Play';
+  $('#animNote').classList.toggle('hidden', !anim.preview);
+  document.querySelectorAll('#builtins button').forEach(function (b) { b.disabled = anim.preview; });
+}
+$('#kfAdd').addEventListener('click', function () {
+  endPreview();
+  var t = Math.max(0, Math.round(parseFloat($('#kfTick').value) || 0));
+  setKeyframe(activeRec(), t, state.pose); renderKeyframes();
+});
+$('#animPlay').addEventListener('click', function () {
+  if (anim.playing) { anim.playing = false; syncAnimUI(); return; }
+  if (!maxAnimTick()) { toast('Add at least two keyframes first'); return; }
+  beginPreview(); if (anim.tick >= maxAnimTick()) anim.tick = 0; anim.playing = true; syncAnimUI();
+});
+$('#animStop').addEventListener('click', function () { anim.tick = 0; endPreview(); syncAnimUI(); });
+$('#animScrub').addEventListener('input', function (e) { var v = parseFloat(e.target.value) || 0; beginPreview(); anim.playing = false; anim.tick = v; applyAnimTick(v); });
+
+function slug(s, fallback) { s = String(s || '').toLowerCase().replace(/[^a-z0-9_.\-]/g, '_'); return s || fallback; }
+function buildAnimationText() {
+  var ns = slug($('#animNs').value, 'statue'), name = slug($('#animName').value, 'anim'), group = sanitizeTag($('#groupTag').value);
+  var files = PoseTools.buildAnimation({ group: group, namespace: ns, name: name, step: parseInt($('#animStep').value, 10) || 0, loop: $('#animLoop').checked,
+    stands: state.stands.map(function (r, i) { return { index: i, keyframes: r.keyframes }; }) });
+  var ver = $('#mcVer').value, fnFolder = ver === '1.13-1.20.4' ? 'functions' : 'function';
+  var out = ['# TREDT StandCraft Studios - animation "' + name + '"',
+    '# Put each section below into its own file: data/' + ns + '/' + fnFolder + '/<path>' + (ver === '1.20.5-1.21.4' ? '  (1.20.5 and 1.20.6 use "functions")' : ''),
+    '# Start: /function ' + ns + ':' + name + '/start   Stop: /function ' + ns + ':' + name + '/stop',
+    '# Stands are addressed by the tags ' + group + '_1, ' + group + '_2 ... that the .mcfunction export gives them.', ''];
+  if (ver === '1.13-1.20.4') out.splice(1, 0, '# Needs Minecraft 1.15 or newer: it uses "schedule ... append" and "schedule clear".');
+  files.forEach(function (f) { out.push('# ===== ' + f.path + ' =====', f.text); });
+  return { text: out.join('\n'), name: name, count: files.length };
+}
+function animExport(fn) {
+  if (!state.stands.some(function (r) { return r.keyframes.length; })) { toast('No keyframes to export'); return; }
+  try { fn(buildAnimationText()); } catch (er) { toast(er.message); }
+}
+$('#animDownload').addEventListener('click', function () {
+  animExport(function (r) { downloadText(r.name + '_animation.txt', r.text); toast('Saved ' + r.count + ' functions in ' + r.name + '_animation.txt'); });
+});
+$('#animCopy').addEventListener('click', function () {
+  animExport(function (r) {
+    if (hasPy()) window.pywebview.api.copy_text(r.text);
+    else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.text).catch(function () { fallbackCopy(r.text); });
+    else fallbackCopy(r.text);
+    toast('Animation copied');
+  });
+});
+/* ---------------------------------------------------------------------------
+ * Quality of life: DisabledSlots matrix, command length guard, shareable links
+ * ------------------------------------------------------------------------- */
+
+/* ---- command length guard (badge colour + shape + text, so it does not rely on colour alone) ---- */
+var LEVEL_CLS = {
+  ok: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+  warn: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
+  error: 'border-rose-500/50 bg-rose-500/10 text-rose-300'
+};
+var LEVEL_ICON = { ok: '\u25CF', warn: '\u25B2', error: '\u25A0' };
+var lenLevel = '';
+function paintBadge(el, cmd) {
+  var n = QOL.commandLength(cmd), st = QOL.lengthStatus(n.chars);
+  el.className = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ' + LEVEL_CLS[st.level];
+  el.innerHTML = '<span aria-hidden="true">' + LEVEL_ICON[st.level] + '</span><span>' + n.chars.toLocaleString('en-US') + ' chars</span><span class="opacity-75">\u00B7 ' + st.label.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>';
+  el.title = n.chars + ' characters, ' + n.bytes + ' bytes (UTF-8). ' + st.hint;
+  return st;
+}
+function renderLengthGuard(cmd) {
+  var st = paintBadge($('#cmdBadge'), cmd);
+  var warn = $('#cmdWarn');
+  warn.classList.toggle('hidden', st.level === 'ok');
+  warn.className = 'mt-2 text-[11px] leading-relaxed ' + (st.level === 'error' ? 'text-rose-300' : 'text-amber-300') + (st.level === 'ok' ? ' hidden' : '');
+  $('#cmdWarnText').textContent = st.hint;
+  $('#goFn').classList.toggle('hidden', st.level !== 'error');
+  if (st.level !== lenLevel) { lenLevel = st.level; $('#cmdLive').textContent = st.label; }       // screen readers hear level changes only
+}
+$('#goFn').addEventListener('click', function () { $('#fnSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+
+/* ---- DisabledSlots matrix ---- */
+var slotUiReady = false;
+function setSlotMask(m) { state.opts.disabledSlots = QOL.normalizeDisabledSlots(m); syncUI(); }
+(function buildSlotMatrix() {
+  var table = document.createElement('table'); table.className = 'w-full border-separate border-spacing-y-1 text-sm';
+  table.innerHTML = '<caption class="sr-only">Armor stand slot locks: one row per equipment slot, one column per kind of lock</caption>';
+  var head = document.createElement('tr'), corner = document.createElement('th');
+  corner.scope = 'col'; corner.className = 'pb-1 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500'; corner.textContent = 'Slot';
+  head.appendChild(corner);
+  QOL.LOCK_ACTIONS.forEach(function (a) {
+    var th = document.createElement('th'); th.scope = 'col'; th.className = 'pb-1 text-center';
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.col = a.id;
+    b.className = 'rounded px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wider text-slate-400 hover:bg-slate-800 hover:text-slate-100 aria-pressed:text-amber-300';
+    b.textContent = a.short; b.title = a.label + ' \u2014 bit ' + a.shift + ' + slot (1 << slot' + (a.shift ? ' + ' + a.shift : '') + ')';
+    b.setAttribute('aria-label', 'Toggle ' + a.label + ' for every slot'); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { setSlotMask(QOL.toggleMask(state.opts.disabledSlots, QOL.columnMask(a.id))); });
+    th.appendChild(b); head.appendChild(th);
+  });
+  var thead = document.createElement('thead'); thead.appendChild(head); table.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  QOL.SLOTS.forEach(function (s) {
+    var tr = document.createElement('tr'), th = document.createElement('th'); th.scope = 'row'; th.className = 'text-left';
+    var rb = document.createElement('button'); rb.type = 'button'; rb.dataset.row = s.id;
+    rb.className = 'rounded px-1.5 py-1 text-left text-sm text-slate-200 hover:bg-slate-800 aria-pressed:text-amber-300';
+    rb.textContent = s.label; rb.setAttribute('aria-label', 'Toggle every lock for ' + s.label); rb.setAttribute('aria-pressed', 'false');
+    rb.addEventListener('click', function () { setSlotMask(QOL.toggleMask(state.opts.disabledSlots, QOL.rowMask(s.id))); });
+    th.appendChild(rb); tr.appendChild(th);
+    QOL.LOCK_ACTIONS.forEach(function (a) {
+      var td = document.createElement('td'); td.className = 'text-center';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.slot = s.id; cb.dataset.action = a.id;
+      cb.className = 'h-5 w-5 cursor-pointer accent-amber-400';
+      cb.setAttribute('aria-label', s.label + ': ' + a.label); cb.title = a.label + ' ' + s.label + ' = ' + (1 << (s.index + a.shift)) + ' (1 << ' + (s.index + a.shift) + ')';
+      cb.addEventListener('change', function () { setSlotMask(QOL.setLock(state.opts.disabledSlots, s.id, a.id, cb.checked)); });
+      td.appendChild(cb); tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody); $('#slotMatrix').appendChild(table);
+  [['#slotAll', 'lockAll'], ['#slotArmor', 'lockArmor'], ['#slotClear', 'clear']].forEach(function (p) {
+    $(p[0]).addEventListener('click', function () { setSlotMask(QOL.presetMask(p[1])); });
+  });
+  $('#slotInt').addEventListener('change', function (e) { setSlotMask(e.target.value); });
+  slotUiReady = true;
+})();
+function syncSlots() {
+  if (!slotUiReady) return;
+  var m = QOL.normalizeDisabledSlots(state.opts.disabledSlots);
+  document.querySelectorAll('#slotMatrix input[type=checkbox]').forEach(function (cb) { cb.checked = QOL.isLocked(m, cb.dataset.slot, cb.dataset.action); });
+  document.querySelectorAll('#slotMatrix [data-col]').forEach(function (b) { b.setAttribute('aria-pressed', String((m & QOL.columnMask(b.dataset.col)) === QOL.columnMask(b.dataset.col))); });
+  document.querySelectorAll('#slotMatrix [data-row]').forEach(function (b) { b.setAttribute('aria-pressed', String((m & QOL.rowMask(b.dataset.row)) === QOL.rowMask(b.dataset.row))); });
+  var tag = QOL.disabledSlotsTag(m);
+  $('#slotOut').textContent = tag || 'DisabledSlots omitted (nothing locked)';
+  $('#slotOut').className = tag ? 'text-amber-300' : 'text-slate-500';
+  if (document.activeElement !== $('#slotInt')) $('#slotInt').value = m;
+}
+
+/* ---- shareable links: the whole scene in location.hash as #s=<deflate+base64url> ---- */
+var SCENE_SCHEMA = {
+  versions: ASC.MC_VERSIONS.slice(), armor: ARMOR_MATS.map(function (m) { return m.id; }), trims: TRIM_PATTERNS.map(function (m) { return m.id; }),
+  colors: TRIM_COLORS.map(function (m) { return m.id; }), toolTypes: TOOL_TYPES.map(function (t) { return { id: t.id, mats: !!t.mats }; }),
+  toolMats: TOOL_MATS.map(function (m) { return m.id; }), poseKeys: PARTS.map(function (p) { return p.key; }),
+  poseDefaults: (function () { var o = {}; PARTS.forEach(function (p) { o[p.key] = p.def.slice(); }); return o; })()
+};
+function snapshotScene() {
+  return {
+    v: 1, version: $('#mcVer').value, group: $('#groupTag').value, fullPose: state.full, includeEquipment: $('#incEquip').checked,
+    active: state.stands.indexOf(activeRec()), selected: state.selected,
+    anim: { ns: $('#animNs').value, name: $('#animName').value, step: parseInt($('#animStep').value, 10) || 0, loop: $('#animLoop').checked },
+    stands: state.stands.map(function (r) { return { name: r.name, offset: r.offset, opts: r.opts, pose: r.pose, equipment: r.equipment, keyframes: r.keyframes, custom: r.custom, tagText: r.tagText }; })
+  };
+}
+function applyScene(sc) {
+  endPreview();
+  Object.keys(instances).forEach(destroyInstance);
+  state.stands = []; standSeq = 0;
+  sc.stands.forEach(function (d) {
+    var r = newStand(d.name, d.offset);
+    r.opts = Object.assign({}, DEFAULT_OPTS, d.opts); r.pose = d.pose; r.keyframes = d.keyframes;
+    r.equipment = Object.assign(newEquip(), d.equipment);
+    r.custom = cleanCustom(d.custom); r.tagText = cleanTagText(d.tagText);
+    state.stands.push(r);
+  });
+  var act = state.stands[Math.min(sc.active, state.stands.length - 1)];
+  state.activeId = act.id; state.opts = act.opts; state.pose = act.pose; state.equip = act.equipment;
+  state.stands.forEach(function (r) { buildInstance(r); applyPose(r); applyOptions(r); rebuildEquipment(r); });
+  bindInstance(instances[act.id]);
+  state.selected = (PART_BY_KEY[sc.selected].arm && !act.opts.showArms) ? 'Head' : sc.selected;
+  state.full = sc.fullPose; $('#fullPose').checked = sc.fullPose;
+  $('#mcVer').value = sc.version; $('#groupTag').value = sc.group; $('#incEquip').checked = sc.includeEquipment;
+  $('#animNs').value = sc.anim.ns; $('#animName').value = sc.anim.name; $('#animStep').value = sc.anim.step; $('#animLoop').checked = sc.anim.loop;
+  anim.tick = 0;
+  select(state.selected); syncEquipUI(); renderScene(); syncUI(); updateFnPreview();
+}
+function copyAny(text) {
+  if (hasPy()) { window.pywebview.api.copy_text(text); return Promise.resolve(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+  fallbackCopy(text); return Promise.resolve();
+}
+var hashArmed = false, hashTimer = 0;
+function encodeNames(stands) {
+  if (!stands.some(function (r) { return r.custom.name || r.custom.color || r.custom.visible || r.tagText; })) return '';
+  var bytes = new TextEncoder().encode(JSON.stringify(stands.map(function (r) { return [r.custom.name, r.custom.color, r.custom.visible, r.tagText]; })));
+  return '&n=' + btoa(Array.from(bytes, function (b) { return String.fromCharCode(b); }).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeNames(hash, scene) {
+  try {
+    var t = new URLSearchParams(hash.replace(/^#/, '')).get('n'); if (!t) return;
+    var raw = atob(t.replace(/-/g, '+').replace(/_/g, '/'));
+    var list = JSON.parse(new TextDecoder().decode(Uint8Array.from(raw, function (c) { return c.charCodeAt(0); })));
+    scene.stands.forEach(function (st, i) { var e = list[i]; if (!e) return; st.custom = { name: e[0], color: e[1], visible: e[2] }; st.tagText = e[3]; });
+  } catch (er) { toast('Names and tags in this link could not be read'); }
+}
+async function buildToken() {
+  var raw = snapshotScene(), clean = QOL.sanitizeScene(raw, SCENE_SCHEMA);
+  var dropped = raw.stands.some(function (r, i) { return r.equipment.skull && !clean.stands[i].equipment.skull; });
+  return { token: (await QOL.encodeShare(clean)) + encodeNames(raw.stands), dropped: dropped };
+}
+function setHash(token) { var h = QOL.shareHash(token); try { history.replaceState(null, '', h); } catch (er) { location.hash = h; } }
+async function copyShareLink() {
+  try {
+    var t = await buildToken(); setHash(t.token);
+    var url = location.href.split('#')[0] + QOL.shareHash(t.token);
+    await copyAny(url);
+    toast('Link copied (' + url.length.toLocaleString('en-US') + ' characters)' + (t.dropped ? ' \u2014 an uploaded skin was too large and was left out' : url.length > 8000 ? ' \u2014 long link, some chat apps may cut it' : ''));
+  } catch (er) { toast('Could not create the link'); }
+}
+function scheduleHash() {            // keep the address bar in sync (debounced, replaceState so Back is not polluted)
+  if (!hashArmed || anim.preview) return;
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(async function () { try { var t = await buildToken(); if (t.token.length < 60000) setHash(t.token); } catch (er) { /* ignore */ } }, 700);
+}
+window.scheduleHashHook = scheduleHash;
+async function hydrateFromHash() {
+  var token = QOL.readShareToken(location.hash); if (!token) return false;
+  try { var hash = location.hash, sc = await QOL.decodeShare(token, SCENE_SCHEMA); decodeNames(hash, sc); applyScene(sc); toast('Loaded the shared scene'); return true; }
+  catch (er) { toast('That shared link could not be opened \u2014 using the default scene'); return false; }
+}
+$('#shareBtn').addEventListener('click', copyShareLink);
+window.addEventListener('hashchange', function () { if (QOL.readShareToken(location.hash)) hydrateFromHash(); });
+
+/* ---------------------------------------------------------------------------
+ * Boot
+ * ------------------------------------------------------------------------- */
+buildInstance(state.stands[0]); bindInstance(instances[state.stands[0].id]);
+window.__AS = { renderLengthGuard: renderLengthGuard, applyScene: applyScene, snapshotScene: snapshotScene, copyShareLink: copyShareLink, camera: camera, controls: controls, gizmo: gizmo, state: state, buildCommand: buildCommand, select: select, applyPreset: applyPreset, addStand: addStand, activateStand: activateStand, buildMcfunction: buildMcfunction, instances: instances };
+select('Head'); changed(); renderPresets(); renderScene(); updateFnPreview();
+loadScript(['src/ui-bar.js']);
+hydrateFromHash().then(function () { hashArmed = true; }).finally(function () { window.__loader.done(); });
+document.body.classList.add('ready');
+}   // end start()
+})();
+</script>
+</body>
+</html>

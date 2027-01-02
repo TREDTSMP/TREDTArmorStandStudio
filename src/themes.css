@@ -1,0 +1,38 @@
+/* ===== Modern Minecraft: light panels, green accents, pixel headings ===== */
+html[data-theme="modern"] body { font-family: "Open Sans", "Noto Sans", "Segoe UI", system-ui, sans-serif; color: #222; }
+html[data-theme="modern"] aside { background-color: #f1f1f1 !important; background-image: conic-gradient(#e6e6e6 25%, transparent 0 50%, #ebebeb 0 75%, transparent 0) !important; background-size: 80px 80px !important; border-color: #d4d4d4 !important; }
+html[data-theme="modern"] aside section { background: #fafafa !important; border: 1px solid #e2e2e2 !important; border-radius: 2px !important; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+html[data-theme="modern"] aside h2 { font-family: MCUI, sans-serif !important; font-size: 16px !important; color: #222 !important; }
+html[data-theme="modern"] aside :is(div,span,p,label,code):not([id$="Badge"] *) { color: #444 !important; }
+html[data-theme="modern"] aside :is(input:not([type=range]):not([type=checkbox]), select, pre) { background: #fff !important; border: 1px solid #c9c9c9 !important; color: #222 !important; border-radius: 0 !important; }
+html[data-theme="modern"] aside pre * { color: #1c5fa8 !important; }
+html[data-theme="modern"] aside .bg-slate-950 { background: #efefef !important; border-color: #ddd !important; }
+html[data-theme="modern"] :is(main, aside) button:not(.text-left):not(.py-0\.5) { background: #d9dada !important; border: 4px solid !important; border-color: #e6e6e6 #c4c5c5 #c4c5c5 #e6e6e6 !important; border-radius: 0 !important; color: #1c5fa8 !important; font-weight: 700 !important; }
+html[data-theme="modern"] :is(main, aside) button:not(.text-left):not(.py-0\.5):hover { filter: brightness(1.05); }
+html[data-theme="modern"] aside :is(button.border-amber-400, button.border-fuchsia-400) { background: #6f3f7f !important; border-color: #8a589a #59306a #59306a #8a589a !important; color: #fff !important; }
+html[data-theme="modern"] aside :is(button.border-amber-400, button.border-fuchsia-400) * { color: #fff !important; }
+html[data-theme="modern"] :is(#copyBtn, #downloadFn, #animDownload) { background: #36b04a !important; border-color: #5cc56d #2a8c3a #2a8c3a #5cc56d !important; color: #fff !important; text-transform: uppercase; }
+html[data-theme="modern"] :is(#copyBtn, #downloadFn, #animDownload) * { color: #fff !important; }
+html[data-theme="modern"] :is(#resetAll, #slotClear, #skullClear) { background: #bb5454 !important; border-color: #cf7777 #9c4242 #9c4242 #cf7777 !important; color: #fff !important; }
+html[data-theme="modern"] aside button.text-left, html[data-theme="modern"] aside #slotMatrix button { color: #222 !important; }
+html[data-theme="modern"] aside .border-amber-400:not(button) { background: #ecdff1 !important; border-color: #6f3f7f !important; }
+html[data-theme="modern"] aside input:is([type=range],[type=checkbox]) { accent-color: #36b04a; }
+html[data-theme="modern"] aside input.peer:checked ~ span.block { background: #36b04a !important; }
+/* ===== High Contrast: black, white, yellow ===== */
+html[data-theme="contrast"] body { background: #000; color: #fff; font-family: Verdana, "Segoe UI", sans-serif; }
+html[data-theme="contrast"] aside { background: #000 !important; border-color: #fff !important; }
+html[data-theme="contrast"] aside section { background: #000 !important; border: 2px solid #fff !important; border-radius: 0 !important; }
+html[data-theme="contrast"] aside h2 { color: #ff0 !important; font-size: 15px !important; }
+html[data-theme="contrast"] aside :is(div,span,p,label,code,pre,pre *) { color: #fff !important; }
+html[data-theme="contrast"] :is(main, aside) :is(button, input:not([type=range]):not([type=checkbox]), select, pre) { background: #000 !important; color: #fff !important; border: 2px solid #fff !important; border-radius: 0 !important; }
+html[data-theme="contrast"] :is(main, aside) button * { color: inherit !important; }
+html[data-theme="contrast"] :is(main, aside) button:hover { background: #fff !important; color: #000 !important; }
+html[data-theme="contrast"] :is(#copyBtn, #downloadFn, #animDownload, button.border-amber-400, button.border-fuchsia-400, button[aria-pressed="true"]) { background: #ff0 !important; color: #000 !important; border-color: #ff0 !important; }
+html[data-theme="contrast"] aside .border-amber-400:not(button) { border: 3px solid #ff0 !important; }
+html[data-theme="contrast"] :is(main, aside) :focus-visible { outline: 3px solid #0ff !important; outline-offset: 2px; }
+html[data-theme="contrast"] aside input:is([type=range],[type=checkbox]) { accent-color: #ff0; }
+html[data-theme="contrast"] aside input[type=checkbox]:not(.peer) { width: 18px; height: 18px; }
+html[data-theme="contrast"] aside input.peer ~ span.block { background: #000 !important; border: 2px solid #fff; }
+html[data-theme="contrast"] aside input.peer:checked ~ span.block { background: #ff0 !important; }
+html[data-theme="contrast"] aside input.peer:checked ~ span.pointer-events-none { background: #000 !important; }
+html[data-theme="contrast"] main .text-slate-400, html[data-theme="contrast"] #selBadge, html[data-theme="contrast"] main .text-slate-100 { background: #000 !important; color: #fff !important; }
